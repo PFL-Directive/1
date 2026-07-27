@@ -593,7 +593,7 @@
 <body>
 
 <div class="topbar">
-  <div class="brand"><b>Fitness Directive Builder</b> · PFL Programming Tool <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--ink-soft);border:1px solid var(--panel-line);border-radius:2px;padding:1px 5px;margin-left:6px;">v2.1</span></div>
+  <div class="brand"><b>Fitness Directive Builder</b> · PFL Programming Tool <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--ink-soft);border:1px solid var(--panel-line);border-radius:2px;padding:1px 5px;margin-left:6px;">v2.2</span></div>
   <div class="refs">REF: AFMAN36-2905 (24 Mar 2026) · Warfighter's Fitness Playbook 2.0 · UNOFFICIAL PLANNING AID</div>
 </div>
 
@@ -670,8 +670,10 @@
 
     <div class="row2">
       <div class="field">
-        <label for="age">Age</label>
-        <input type="number" id="age" min="17" max="65" value="28">
+        <label for="dob_input">Date of Birth</label>
+        <input type="date" id="dob_input" onchange="computeAgeFromDOB()">
+        <input type="hidden" id="age" value="28">
+        <div id="age_display" style="font-size:11px;color:var(--ink-soft);margin-top:4px;">Age: 28 (default — enter a date of birth above)</div>
       </div>
       <div class="field">
         <label for="timeline">Goal Timeline</label>
@@ -2699,6 +2701,36 @@ function setCardioDay(phaseKey, dayIdx){
 }
 
 // ---- Collect params from the main intake form ----
+// Computes age from a Date of Birth input the moment it's entered, writing
+// only the resulting number into the existing hidden `age` field — DOB itself
+// is never read into params/randomParams/exports anywhere in the tool. This
+// keeps the tool's actual data model exactly as low-sensitivity as before
+// (a bare age number), while sparing the PFL from manually updating age
+// year to year.
+function computeAgeFromDOB(){
+  const dobStr = document.getElementById('dob_input').value;
+  const display = document.getElementById('age_display');
+  if(!dobStr){
+    display.textContent = "Age: 28 (default — enter a date of birth above)";
+    document.getElementById('age').value = 28;
+    return;
+  }
+  const dob = new Date(dobStr + "T00:00:00");
+  const today = new Date();
+  let age = today.getFullYear() - dob.getFullYear();
+  const hasHadBirthdayThisYear = (today.getMonth() > dob.getMonth()) ||
+    (today.getMonth() === dob.getMonth() && today.getDate() >= dob.getDate());
+  if(!hasHadBirthdayThisYear) age -= 1;
+  if(age < 17 || age > 65 || isNaN(age)){
+    display.textContent = "Age computed as " + age + " — outside the tool's expected 17-65 range, please double-check the date.";
+    display.style.color = "var(--stamp-red)";
+  } else {
+    display.textContent = "Age: " + age;
+    display.style.color = "var(--ink-soft)";
+  }
+  document.getElementById('age').value = Math.max(17, Math.min(65, age));
+}
+
 function collectParamsFromDOM(instanceId){
   const equip = {};
   ["eq_barbell","eq_dumbbell","eq_kettlebell","eq_machine","eq_band","eq_medball","eq_sandbag","eq_sled","eq_cardio","eq_pool","eq_battleropes"].forEach(id=>{
