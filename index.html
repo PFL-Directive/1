@@ -562,6 +562,7 @@
 
   @media print{
     .no-print, .swap-picker, th.swapcol, td.swapcol{display:none !important;}
+    .day-title-print{display:inline !important;font-weight:700;}
     *{
       -webkit-print-color-adjust:exact !important;
       print-color-adjust:exact !important;
@@ -592,7 +593,7 @@
 <body>
 
 <div class="topbar">
-  <div class="brand"><b>Fitness Directive Builder</b> · PFL Programming Tool <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--ink-soft);border:1px solid var(--panel-line);border-radius:2px;padding:1px 5px;margin-left:6px;">v2.0</span></div>
+  <div class="brand"><b>Fitness Directive Builder</b> · PFL Programming Tool <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--ink-soft);border:1px solid var(--panel-line);border-radius:2px;padding:1px 5px;margin-left:6px;">v2.1</span></div>
   <div class="refs">REF: AFMAN36-2905 (24 Mar 2026) · Warfighter's Fitness Playbook 2.0 · UNOFFICIAL PLANNING AID</div>
 </div>
 
@@ -2225,6 +2226,13 @@ function buildDirective(params){
   const PREG_R2R_SCREEN = ["Single leg balance — 10s ea. leg", "Single leg hopping — 10 reps ea. leg", "Single leg squat — 10 reps ea. leg", "Jogging in place — 60s", "Forward bounding — 10 reps ea. leg", "Running man — 10 reps ea. leg"];
   const PREG_READINESS_CATEGORIES = ["Sleep","Mood","Energy","Stress","Soreness"];
 
+  window.__customDays = window.__customDays || {};
+  window.__swap = window.__swap || {};
+  window.__phaseIdxByKey = window.__phaseIdxByKey || {};
+  window.__openPoolByKey = window.__openPoolByKey || {};
+  window.__renderRegularWeekFns = window.__renderRegularWeekFns || {};
+  window.__cardioExtrasFns = window.__cardioExtrasFns || {};
+
   const phaseHTML = phases.map((p, idx) => {
     let cardioPool = pickPool("cardio");
     let armsChestPool = pickPool("arms_chest");
@@ -2240,37 +2248,32 @@ function buildDirective(params){
     if(strengthModality) armsChestSel = prioritize(armsChestSel, armsChestPool, e=>e.name.includes("Hand Release"));
     if(coreModality) legCoreSel = prioritize(legCoreSel, legCorePool, e=>e.name.includes("Cross-Legged Reverse Crunch"));
     const k = (d)=>`${instanceId}-p${idx}-${d}`;
+    const phaseKey = `${instanceId}-p${idx}`;
     // Fully open pool for the regular week's custom day-building (deload keeps
     // its own narrow, category-scoped pools, unchanged) — computed once per
     // phase since it doesn't vary by day, only by the member's restrictions.
     const openPool = pickPool("all");
+    window.__phaseIdxByKey[phaseKey] = idx;
+    window.__openPoolByKey[phaseKey] = openPool;
 
-    // Renders the 5-day week. isDeload=true scales volume/load down (~70%) and
-    // deliberately omits the high-intensity HIIT/HAMR/sprint-file additions —
-    // those are inherently high-intensity content that doesn't belong in a
-    // week whose whole purpose is reduced load. Deload also stays on its
-    // original narrow per-category pools — only the regular week's days are
-    // fully open for custom swapping/adding across the whole library.
-    function renderWeek(isDeload){
-      const kk = (d)=> isDeload ? k(d+'-deload') : k(d);
-      const dayPool = (fallback) => isDeload ? fallback : openPool;
+    // Renders whichever day currently holds the Cardio designation's extra
+    // content — HAMR, sprint-file HIIT, Long Slow Run, Gains Lab. Exposed
+    // per-phase so it can be called from any day, since which day is "Cardio"
+    // is no longer fixed to position 1.
+    function renderCardioExtras(){
       return `
-        <div class="day">
-          <div class="dname">Day 1 · ${dayTitles.cardio}${isDeload?' (Deload)':''}</div>
-          ${dayNotes.cardio?`<div class="dnote">${dayNotes.cardio}</div>`:""}
-          ${exTable(cardioSel, idx, isDeload, kk('cardio'), dayPool(cardioPool))}
-          ${!isDeload && (cardioType==="none" && !R.preg) ? `
+          ${(cardioType==="none" && !R.preg) ? `
           <table class="exlist" style="margin-top:6px;">
             <tbody>${staticExRow(longSlowRunPrescription(idx, phases.length))}</tbody>
           </table>` : ""}
-          ${!isDeload && (!R.preg && (cardioType==="none" || cardioModality)) ? (() => {
+          ${(!R.preg && (cardioType==="none" || cardioModality)) ? (() => {
             const h = hamrPrescription(idx);
             return `
           <div class="notes-box" style="margin-top:8px;border-left-color:var(--amber);">
             <b>${h.name}</b><br>${h.text}
           </div>`;
           })() : ""}
-          ${!isDeload && (cardioType==="none" && !R.preg) ? (() => {
+          ${(cardioType==="none" && !R.preg) ? (() => {
             const sd = computeSprintDay(idx, phases.length, sprintBaselineSec, sprintReassessSec);
             return `
           <div class="dnote" style="margin-top:8px;color:var(--ink);font-style:normal;">HIIT Run Day (1x/week) — Sprint File Workout ${sd.workoutNum} of 8${!sprintBaselineSec ? ' (enter a 2.0-mile PFRA time above for personalized paces — showing reference pacing until then)' : ''}</div>
@@ -2279,7 +2282,7 @@ function buildDirective(params){
             <tbody>${sd.rows.map(r=>staticExRow(r)).join("")}</tbody>
           </table>`;
           })() : ""}
-          ${!isDeload && ((cardioType==="modality" || cardioType==="component") && !R.preg) ? (() => {
+          ${((cardioType==="modality" || cardioType==="component") && !R.preg) ? (() => {
             const gl = GAINS_LAB_WEEKS[idx % GAINS_LAB_WEEKS.length];
             return `
           <div class="dnote" style="margin-top:8px;color:var(--ink);font-style:normal;">Alternate HIIT (1x/week, Gains Lab Week ${(idx % GAINS_LAB_WEEKS.length)+1}) — ${gl.category}</div>
@@ -2287,28 +2290,86 @@ function buildDirective(params){
             <tbody>${staticExRow({name:`Row — ${gl.category}`, sr: gl.name, load: gl.subs})}</tbody>
           </table>`;
           })() : ""}
-          ${isDeload ? `<div class="dnote" style="margin-top:6px;">HIIT/HAMR/sprint work paused this week — deload is for recovery, not intensity.</div>` : ""}
+      `;
+    }
+    window.__cardioExtrasFns[phaseKey] = renderCardioExtras;
+
+    // Regular week: fully dynamic day list, initialized fresh with today's 5
+    // sensible defaults every time this phase renders (matching the existing
+    // precedent that Swap/Add/Remove already don't survive a fresh Generate —
+    // this is the same "always reinitialize at generate time" pattern, not a
+    // new persistence rule).
+    window.__swap[k('cardio')] = { pool: openPool.slice(), shown: cardioSel.slice(), phaseIdx: idx, scale: false };
+    window.__swap[k('armschest')] = { pool: openPool.slice(), shown: armsChestSel.slice(), phaseIdx: idx, scale: false };
+    window.__swap[k('shouldersback')] = { pool: openPool.slice(), shown: shouldersBackSel.slice(), phaseIdx: idx, scale: false };
+    window.__swap[k('legcore')] = { pool: openPool.slice(), shown: legCoreSel.slice(), phaseIdx: idx, scale: false };
+    window.__swap[k('recovery')] = { pool: openPool.slice(), shown: recoverySel.slice(), phaseIdx: idx, scale: false };
+    window.__customDays[phaseKey] = [
+      { dayKey: k('cardio'), title: dayTitles.cardio, isCardioDay: true },
+      { dayKey: k('armschest'), title: "Arms & Chest", isCardioDay: false },
+      { dayKey: k('shouldersback'), title: "Shoulders & Back", isCardioDay: false },
+      { dayKey: k('legcore'), title: "Leg & Core", isCardioDay: false },
+      { dayKey: k('recovery'), title: "Recovery", isCardioDay: false },
+    ];
+
+    function renderRegularWeek(){
+      const days = window.__customDays[phaseKey];
+      const dayDivs = days.map((day, dayIdx) => {
+        const cardioBanner = day.isCardioDay ? `<div class="dnote" style="color:var(--amber);font-weight:600;">Designated Cardio Day — HAMR/sprint pacing/Long Slow Run/Gains Lab content attaches here</div>` : "";
+        return `
+        <div class="day">
+          <div class="dname">
+            <input type="text" class="day-title-input no-print" value="${escapeHtml(day.title)}" onchange="renameCustomDay('${phaseKey}',${dayIdx},this.value)" style="font-weight:700;font-size:15px;border:none;border-bottom:1px dashed var(--panel-line);background:transparent;width:55%;font-family:inherit;">
+            <span class="day-title-print" style="display:none;">${escapeHtml(day.title)}</span>
+            <span class="no-print" style="float:right;">
+              <button type="button" class="view-btn subtle" onclick="setCardioDay('${phaseKey}',${dayIdx})" ${day.isCardioDay?'disabled':''}>Make Cardio Day</button>
+              <button type="button" class="view-btn subtle" onclick="deleteCustomDay('${phaseKey}',${dayIdx})">✕ Delete Day</button>
+            </span>
+          </div>
+          ${cardioBanner}
+          <table class="exlist" id="table-${day.dayKey}">${buildExTableInner(day.dayKey)}</table>
+          ${day.isCardioDay ? renderCardioExtras() : ""}
+        </div>`;
+      }).join("");
+      return `<div id="days-${phaseKey}">${dayDivs}
+        <div class="no-print" style="margin-top:10px;">
+          <button type="button" class="view-btn" onclick="addCustomDay('${phaseKey}')" ${days.length>=7?'disabled title="Maximum 7 days"':''}>+ Add Day (${days.length}/7)</button>
+        </div>
+      </div>`;
+    }
+    window.__renderRegularWeekFns[phaseKey] = renderRegularWeek;
+
+    // Deload week — completely unchanged from before this restructure: fixed
+    // 5 days, fixed narrow per-category pools, never reflects custom day edits.
+    function renderDeloadWeek(){
+      const kk = (d)=> k(d+'-deload');
+      return `
+        <div class="day">
+          <div class="dname">Day 1 · ${dayTitles.cardio} (Deload)</div>
+          ${dayNotes.cardio?`<div class="dnote">${dayNotes.cardio}</div>`:""}
+          ${exTable(cardioSel, idx, true, kk('cardio'), cardioPool)}
+          <div class="dnote" style="margin-top:6px;">HIIT/HAMR/sprint work paused this week — deload is for recovery, not intensity.</div>
         </div>
         <div class="day">
-          <div class="dname">Day 2 · Arms &amp; Chest${isDeload?' (Deload)':''}</div>
+          <div class="dname">Day 2 · Arms &amp; Chest (Deload)</div>
           ${dayNotes.upperStrength?`<div class="dnote">${dayNotes.upperStrength}</div>`:""}
-          ${exTable(armsChestSel, idx, isDeload, kk('armschest'), dayPool(armsChestPool))}
+          ${exTable(armsChestSel, idx, true, kk('armschest'), armsChestPool)}
         </div>
         <div class="day">
-          <div class="dname">Day 3 · Shoulders &amp; Back${isDeload?' (Deload)':''}</div>
+          <div class="dname">Day 3 · Shoulders &amp; Back (Deload)</div>
           ${dayNotes.upperStrength?`<div class="dnote">${dayNotes.upperStrength}</div>`:""}
-          ${exTable(shouldersBackSel, idx, isDeload, kk('shouldersback'), dayPool(shouldersBackPool))}
+          ${exTable(shouldersBackSel, idx, true, kk('shouldersback'), shouldersBackPool)}
         </div>
         <div class="day">
-          <div class="dname">Day 4 · Leg &amp; Core${isDeload?' (Deload)':''}</div>
+          <div class="dname">Day 4 · Leg &amp; Core (Deload)</div>
           ${dayNotes.legCore?`<div class="dnote">${dayNotes.legCore}</div>`:""}
-          ${exTable(legCoreSel, idx, isDeload, kk('legcore'), dayPool(legCorePool))}
+          ${exTable(legCoreSel, idx, true, kk('legcore'), legCorePool)}
         </div>
         <div class="day">
           <div class="dname">Day 5 · Recovery</div>
           <div class="ddesc">Active recovery — light mobility and stretching, not a loaded training session.</div>
           ${dayNotes.recovery?`<div class="dnote">${dayNotes.recovery}</div>`:""}
-          ${exTable(recoverySel, idx, false, kk('recovery'), dayPool(recoveryPool))}
+          ${exTable(recoverySel, idx, false, kk('recovery'), recoveryPool)}
         </div>
       `;
     }
@@ -2321,9 +2382,9 @@ function buildDirective(params){
       </div>
       <div class="phase-body" id="phase-body-${instanceId}-phase${idx}">
         <h4 class="section-h" style="margin-top:0;">Regular Weeks</h4>
-        ${renderWeek(false)}
+        ${renderRegularWeek()}
         <h4 class="section-h" style="margin-top:16px;border-top:2px dashed rgba(32,36,31,0.3);padding-top:14px;">Final Week of This Phase — Deload</h4>
-        ${renderWeek(true)}
+        ${renderDeloadWeek()}
       </div>
     </div>
   `;
@@ -2574,6 +2635,67 @@ function removeExerciseFromDay(dayKey, i){
   if(state.shown.length <= 1) return; // always leave at least one exercise for the day
   state.shown.splice(i, 1);
   reRenderExTable(dayKey);
+}
+
+// ---- Custom day management (regular week only — deload never touches these) ----
+function reRenderRegularWeek(phaseKey){
+  const container = document.getElementById('days-'+phaseKey);
+  const renderFn = window.__renderRegularWeekFns && window.__renderRegularWeekFns[phaseKey];
+  if(!container || !renderFn) return;
+  // renderFn() returns the whole wrapper div including its own id="days-..." —
+  // replace via the parent to avoid a nested duplicate id.
+  container.outerHTML = renderFn();
+}
+
+function addCustomDay(phaseKey){
+  const days = window.__customDays && window.__customDays[phaseKey];
+  if(!days) return;
+  if(days.length >= 7){
+    alert('Maximum of 7 days per week.');
+    return;
+  }
+  const pool = window.__openPoolByKey[phaseKey] || [];
+  const phaseIdx = window.__phaseIdxByKey[phaseKey] || 0;
+  const newDayKey = phaseKey + '-custom' + Date.now();
+  const shown = pool.slice(0, Math.min(3, pool.length));
+  window.__swap[newDayKey] = { pool: pool.slice(), shown: shown, phaseIdx: phaseIdx, scale: false };
+  days.push({ dayKey: newDayKey, title: 'New Day', isCardioDay: false });
+  reRenderRegularWeek(phaseKey);
+}
+
+function deleteCustomDay(phaseKey, dayIdx){
+  const days = window.__customDays && window.__customDays[phaseKey];
+  if(!days) return;
+  if(days.length <= 1){
+    alert('At least one day must remain.');
+    return;
+  }
+  const day = days[dayIdx];
+  if(!confirm(`Delete "${day.title}"? This cannot be undone.`)) return;
+  const wasCardioDay = day.isCardioDay;
+  days.splice(dayIdx, 1);
+  if(wasCardioDay){
+    alert('That was the designated Cardio day — HAMR, sprint pacing, Long Slow Run, and Gains Lab content is now unassigned and will not appear until you pick a new Cardio day (use "Make Cardio Day" on whichever day should carry it).');
+  }
+  reRenderRegularWeek(phaseKey);
+}
+
+function renameCustomDay(phaseKey, dayIdx, newTitle){
+  const days = window.__customDays && window.__customDays[phaseKey];
+  if(!days || !days[dayIdx]) return;
+  days[dayIdx].title = newTitle.trim() || 'Untitled Day';
+  // No re-render needed — the input already shows what was typed; only the
+  // print-only span needs to match, which we can just patch directly.
+  const printSpan = document.querySelector(`#days-${phaseKey} .day:nth-child(${dayIdx+1}) .day-title-print`);
+  if(printSpan) printSpan.textContent = days[dayIdx].title;
+}
+
+function setCardioDay(phaseKey, dayIdx){
+  const days = window.__customDays && window.__customDays[phaseKey];
+  if(!days) return;
+  days.forEach(d => d.isCardioDay = false);
+  days[dayIdx].isCardioDay = true;
+  reRenderRegularWeek(phaseKey);
 }
 
 // ---- Collect params from the main intake form ----
