@@ -574,7 +574,7 @@
 <body>
 
 <div class="topbar">
-  <div class="brand"><b>Fitness Directive Builder</b> · PFL Programming Tool <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--ink-soft);border:1px solid var(--panel-line);border-radius:2px;padding:1px 5px;margin-left:6px;">v2.5</span></div>
+  <div class="brand"><b>Fitness Directive Builder</b> · PFL Programming Tool <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--ink-soft);border:1px solid var(--panel-line);border-radius:2px;padding:1px 5px;margin-left:6px;">v2.6</span></div>
   <div class="refs">REF: AFMAN36-2905 (24 Mar 2026) · Warfighter's Fitness Playbook 2.0 · UNOFFICIAL PLANNING AID</div>
 </div>
 
@@ -704,8 +704,7 @@
       <label for="objective">Primary Objective</label>
       <select id="objective">
         <option value="general">General conditioning / maintain</option>
-        <option value="retest">Preparing for reassessment</option>
-        <option value="rtd">Return-to-duty progression</option>
+        <option value="afp">Adaptive Fitness Program (AFP)</option>
         <option value="fip">Fitness Reconditioning Program (FRP)</option>
       </select>
     </div>
@@ -1266,8 +1265,7 @@ function buildDirective(params){
 
   const objLabel = {
     general:"General Conditioning / Maintenance",
-    retest:"Preparation for Reassessment",
-    rtd:"Return-to-Duty Progression",
+    afp:"Adaptive Fitness Program (AFP)",
     fip:"Fitness Reconditioning Program (FRP)"
   }[objective];
 
@@ -1280,12 +1278,14 @@ function buildDirective(params){
   const reconditioningText = recondInfo.text;
 
   // ---- Objective/exemption consistency check ----
-  // "Preparing for reassessment" implies an upcoming official PFRA, which a
-  // member on PFRA Hold isn't authorized to take. Flag the mismatch rather
-  // than silently generating a directive built around a contradiction.
+  // AFP (Adaptive Fitness Program) specifically means Hold-status content per
+  // AFMAN36-2905 para 4.1.2 — it's the unit-led substitute programming a
+  // member on PFRA Hold receives. Objective=AFP without actually being on
+  // Hold is the contradiction (not the reverse), since AFP isn't a general
+  // "taking it easy" label — it's tied to a documented exemption.
   let objectiveWarning = "";
-  if(objective==="retest" && onPfraHold){
-    objectiveWarning = `This member is on PFRA Hold and not authorized to test — "Preparing for Reassessment" doesn't apply until the hold lifts. Consider "General Conditioning / Maintenance" or "Return-to-Duty Progression" instead, or leave this set until the restriction clears.`;
+  if(objective==="afp" && !onPfraHold){
+    objectiveWarning = `Objective is set to "Adaptive Fitness Program (AFP)," but this member isn't on PFRA Hold — AFP specifically denotes Hold-status content for a documented component/composite exemption (para 4.1.2). If there's no exemption set above, consider "General Conditioning / Maintenance" instead.`;
   }
 
   // ---- Gender/pregnancy consistency check ----
@@ -1709,6 +1709,11 @@ function buildDirective(params){
     {name:"Scorpion Stretch", kind:"mobility_dynamic", focus:"Core", category:"mobility", avoids:[]},
     {name:"Standing Side Bend", kind:"mobility_static", focus:"Core", category:"mobility", avoids:[]},
     {name:"Shoulder Cross-Body Stretch", kind:"mobility_static", focus:"UE", category:"mobility", avoids:["upper"]},
+    {name:"Deep Squat Hold", kind:"mobility_static", focus:"LE", category:"mobility", avoids:["lower"]},
+    {name:"Deep Squat Reach", kind:"mobility_dynamic", focus:"UE/LE", category:"mobility", avoids:["lower"]},
+    {name:"Archer Squat", kind:"mobility_dynamic", focus:"LE/Core", category:"mobility", avoids:["lower"]},
+    {name:"Jefferson Curl", kind:"mobility_dynamic", focus:"LE/Core", category:"mobility", avoids:["lower","core"]},
+    {name:"Ostrich Walk", kind:"mobility_dynamic", focus:"LE/Core", category:"mobility", avoids:["lower"]},
     {name:"Ankle Circles", kind:"mobility_joint", focus:"LE", category:"mobility_lowersafe", avoids:[]},
     {name:"Seated Hamstring Stretch", kind:"mobility_static", focus:"LE", category:"mobility_lowersafe", avoids:[]},
     {name:"Chest Stretch", kind:"mobility_static", focus:"UE", category:"mobility_lowersafe", avoids:["upper"]},
@@ -1723,6 +1728,8 @@ function buildDirective(params){
     {name:"Seated Quad Stretch", kind:"mobility_static", focus:"LE", category:"mobility_lowersafe", avoids:[]},
     {name:"Seated Ankle Pumps", kind:"mobility_joint", focus:"LE", category:"mobility_lowersafe", avoids:[]},
     {name:"Seated Toe Raises", kind:"mobility_joint", focus:"LE", category:"mobility_lowersafe", avoids:[]},
+    {name:"Seated Hip Rotations", kind:"mobility_joint", focus:"LE", category:"mobility_lowersafe", avoids:[]},
+    {name:"Bodyweight Deadhang", kind:"mobility_static", focus:"UE", category:"mobility_lowersafe", avoids:["upper"]},
     {name:"Shoulder Thumbs Rotation", kind:"mobility_joint", focus:"UE", category:"mobility_lowersafe", avoids:["upper"]},
     {name:"Triceps Stretch (seated)", kind:"mobility_static", focus:"UE", category:"mobility_lowersafe", avoids:["upper"]},
     {name:"Doorway Chest Stretch (seated)", kind:"mobility_static", focus:"UE", category:"mobility_lowersafe", avoids:["upper"]},
@@ -1839,19 +1846,31 @@ function buildDirective(params){
     }
     if(kind==="strength"){ return libraryPool(["strength"]); }
     if(kind==="arms_chest"){
+      // Component Exemption from Strength (R.upper) means excused from that
+      // PFRA component entirely — correctly yields no content here rather
+      // than falling back to the cross-region base pool, which would
+      // silently surface unrelated leg exercises under an "Arms & Chest"
+      // label. The day-construction step (not this function) decides what,
+      // if anything, replaces the day when this comes back empty.
+      if(R.upper) return [];
       const base = libraryPool(["strength"]);
       const pool = base.filter(e=>e.region==="arms_chest");
-      return pool.length>=3 ? pool : base;
+      return pool.length>=3 ? pool : base.filter(e=>e.region!=="legs");
     }
     if(kind==="shoulders_back"){
+      if(R.upper) return [];
       const base = libraryPool(["strength"]);
       const pool = base.filter(e=>e.region==="shoulders_back");
-      return pool.length>=3 ? pool : base;
+      return pool.length>=3 ? pool : base.filter(e=>e.region!=="legs");
     }
     if(kind==="legcore"){
+      // Legs are governed independently by lowerType (not a PFRA component,
+      // so no Component Exemption applies to them) — only the core portion
+      // reacts to R.core. A Core component exemption correctly zeroes out
+      // core content here, while legs remain if not separately restricted.
       const strengthBase = libraryPool(["strength"]);
       const legPool = strengthBase.filter(e=>e.region==="legs");
-      const corePoolPart = (R.core||R.standing) ? libraryPool(["core_safe"]) : libraryPool(["core","core_safe"]);
+      const corePoolPart = R.core ? [] : (R.standing ? libraryPool(["core_safe"]) : libraryPool(["core","core_safe"]));
       return legPool.concat(corePoolPart);
     }
     if(kind==="legs_only"){
@@ -1864,7 +1883,15 @@ function buildDirective(params){
       const strengthBase = libraryPool(["strength"]);
       return strengthBase.filter(e=>e.region==="legs");
     }
-    if(kind==="core"){ return (R.core||R.standing) ? libraryPool(["core_safe"]) : libraryPool(["core","core_safe"]); }
+    if(kind==="core"){
+      // Component Exemption (excused entirely, PFRA Hold) correctly yields no
+      // content — distinct from a Standing Restriction, which is a physical
+      // limitation, not an exemption, and still gets the core_safe alternate
+      // list so training continues. These two were previously conflated into
+      // the same "use core_safe" branch, which was wrong for the exemption case.
+      if(R.core) return [];
+      return R.standing ? libraryPool(["core_safe"]) : libraryPool(["core","core_safe"]);
+    }
     if(kind==="mobility"){
       if(R.lowerFull){
         // Fully restricted: drop lower-extremity mobility work entirely, not just
@@ -1996,7 +2023,7 @@ function buildDirective(params){
   if(timeline>=8){
     phases.push({ name:"Phase 1 — Foundation", weeks: timeline>=12 ? "Weeks 1–3" : "Weeks 1–2" });
     phases.push({ name:"Phase 2 — Build", weeks: timeline>=12 ? "Weeks 4–8" : "Weeks 3–5" });
-    phases.push({ name: objective==="retest" ? "Phase 3 — Peak for Reassessment" : "Phase 3 — Progress & Sustain", weeks: timeline>=12 ? "Weeks 9–12" : "Weeks 6–8" });
+    phases.push({ name:"Phase 3 — Progress & Sustain", weeks: timeline>=12 ? "Weeks 9–12" : "Weeks 6–8" });
   } else {
     phases.push({name:"Phase 1 — Foundation", weeks: timeline>=4 ? "Weeks 1–2" : "Week 1"});
     phases.push({name:"Phase 2 — Build & Sustain", weeks: timeline>=4 ? `Weeks 3–${timeline}` : `Week ${timeline}`});
@@ -2298,14 +2325,29 @@ function buildDirective(params){
         { dayKey: k('recovery'), title: "Recovery", isCardioDay: false },
       ];
     } else {
-      window.__swap[k('armschest')] = { pool: openPool.slice(), shown: armsChestSel.slice(), phaseIdx: idx, scale: false };
-      window.__swap[k('shouldersback')] = { pool: openPool.slice(), shown: shouldersBackSel.slice(), phaseIdx: idx, scale: false };
-      window.__swap[k('legcore')] = { pool: openPool.slice(), shown: legCoreSel.slice(), phaseIdx: idx, scale: false };
+      // If a member is fully Component-Exempt from a domain, its category
+      // pool now correctly comes back empty (see pickPool fixes above) — that
+      // day shouldn't be force-populated or mislabeled with unrelated
+      // content by default. Substitute a generic day pulling from the open
+      // pool instead. A PFL can still manually Add Day to bring a specific
+      // category back at any time, and can Delete Day if they'd rather not
+      // have the substitute at all — neither is auto-decided here.
+      function midWeekSlot(pool, sel, title, key){
+        if(pool.length > 0){
+          window.__swap[k(key)] = { pool: openPool.slice(), shown: sel.slice(), phaseIdx: idx, scale: false };
+          return { dayKey: k(key), title: title, isCardioDay: false };
+        }
+        const subKey = key+'_sub';
+        const subSel = selectFromPool(openPool, idx*3 + key.length, 5);
+        window.__swap[k(subKey)] = { pool: openPool.slice(), shown: subSel, phaseIdx: idx, scale: false };
+        return { dayKey: k(subKey), title: "General Conditioning (Substituted)", isCardioDay: false };
+      }
+      const legCoreTitle = R.core ? "Leg Training" : (R.lowerFull ? "Core Training" : "Leg & Core");
       window.__customDays[phaseKey] = [
         { dayKey: k('cardio'), title: dayTitles.cardio, isCardioDay: true },
-        { dayKey: k('armschest'), title: "Arms & Chest", isCardioDay: false },
-        { dayKey: k('shouldersback'), title: "Shoulders & Back", isCardioDay: false },
-        { dayKey: k('legcore'), title: "Leg & Core", isCardioDay: false },
+        midWeekSlot(armsChestPool, armsChestSel, "Arms & Chest", 'armschest'),
+        midWeekSlot(shouldersBackPool, shouldersBackSel, "Shoulders & Back", 'shouldersback'),
+        midWeekSlot(legCorePool, legCoreSel, legCoreTitle, 'legcore'),
         { dayKey: k('recovery'), title: "Recovery", isCardioDay: false },
       ];
     }
@@ -2910,7 +2952,7 @@ function simulateProgressLog(){
 
 function randomParams(instanceId){
   const gender = Math.random()<0.5 ? 'male' : 'female';
-  const objectives = ['general','retest','rtd','fip'];
+  const objectives = ['general','afp','fip'];
   const cardioOpts = ['none','none','none','modality','component'];
   const strengthOpts = ['none','none','none','modality','component'];
   const coreOpts = ['none','none','none','modality','component'];
@@ -2939,7 +2981,7 @@ function randomParams(instanceId){
     height: rHeight,
     weight: rWeight,
     timeline: [4,6,8,12][randomInt(0,3)],
-    objective: objectives[randomInt(0,3)],
+    objective: objectives[randomInt(0,2)],
     ability: randomInt(1,3),
     dayStructure: Math.random()<0.3 ? 'fullbody' : 'split',
     notesRaw: "",
@@ -3352,7 +3394,7 @@ function normalizeMember(raw, i){
     height: clamp(parseInt(raw.height)||68, 48, 84),
     weight: clamp(parseInt(raw.weight)||170, 80, 400),
     timeline: [4,6,8,12].includes(parseInt(raw.timeline)) ? parseInt(raw.timeline) : 8,
-    objective: ['general','retest','rtd','fip'].includes(raw.objective) ? raw.objective : 'general',
+    objective: ['general','afp','fip'].includes(raw.objective) ? raw.objective : 'general',
     ability: [1,2,3].includes(parseInt(raw.ability)) ? parseInt(raw.ability) : 2,
     dayStructure: raw.dayStructure === 'fullbody' ? 'fullbody' : 'split',
     notesRaw: typeof raw.notesRaw === 'string' ? raw.notesRaw.slice(0,500) : '',
