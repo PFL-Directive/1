@@ -574,7 +574,7 @@
 <body>
 
 <div class="topbar">
-  <div class="brand"><b>Fitness Directive Builder</b> · PFL Programming Tool <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--ink-soft);border:1px solid var(--panel-line);border-radius:2px;padding:1px 5px;margin-left:6px;">v2.4</span></div>
+  <div class="brand"><b>Fitness Directive Builder</b> · PFL Programming Tool <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--ink-soft);border:1px solid var(--panel-line);border-radius:2px;padding:1px 5px;margin-left:6px;">v2.5</span></div>
   <div class="refs">REF: AFMAN36-2905 (24 Mar 2026) · Warfighter's Fitness Playbook 2.0 · UNOFFICIAL PLANNING AID</div>
 </div>
 
@@ -718,6 +718,15 @@
         <option value="3">Level 3 — PFRA score 90+</option>
       </select>
       <div class="sub" style="margin-top:4px;">Drives rep scaling on every exercise, plus Long Slow Run distance targets.</div>
+    </div>
+
+    <div class="field">
+      <label for="day_structure">Day Structure</label>
+      <select id="day_structure">
+        <option value="split">Split by Category (Arms &amp; Chest / Shoulders &amp; Back / Leg &amp; Core)</option>
+        <option value="fullbody">Full-Body Mixed — Experimental (Playbook Appendix A2 style)</option>
+      </select>
+      <div class="sub" style="margin-top:4px;">Full-Body Mixed drops the body-part day labels — each mid-week day pulls a balanced legs/upper-push/upper-pull/core mix from the same restriction-filtered pools instead. Cardio and Recovery stay dedicated days either way. Deload week is unaffected by this setting.</div>
     </div>
 
     <fieldset>
@@ -1226,6 +1235,7 @@ function buildDirective(params){
   const timeline = params.timeline||8;
   const objective = params.objective;
   const ability = params.ability||2;
+  const dayStructure = params.dayStructure === "fullbody" ? "fullbody" : "split";
   const notes = escapeHtml(params.notesRaw||"");
   const expiryRaw = params.expiryRaw||"";
   const cardioType = params.cardioType||"none";
@@ -1844,6 +1854,16 @@ function buildDirective(params){
       const corePoolPart = (R.core||R.standing) ? libraryPool(["core_safe"]) : libraryPool(["core","core_safe"]);
       return legPool.concat(corePoolPart);
     }
+    if(kind==="legs_only"){
+      // Legs in isolation, no core mixed in — needed so full-body day-building
+      // can draw legs and core as separately-sized slots instead of one
+      // pre-merged bucket. Restriction filtering already happened inside
+      // libraryPool() (avoids array), so no extra lowerFull handling needed
+      // here — a fully lower-restricted member correctly gets an empty pool,
+      // same as everywhere else in the tool; nothing backfills it.
+      const strengthBase = libraryPool(["strength"]);
+      return strengthBase.filter(e=>e.region==="legs");
+    }
     if(kind==="core"){ return (R.core||R.standing) ? libraryPool(["core_safe"]) : libraryPool(["core","core_safe"]); }
     if(kind==="mobility"){
       if(R.lowerFull){
@@ -2174,6 +2194,8 @@ function buildDirective(params){
     let armsChestPool = pickPool("arms_chest");
     let shouldersBackPool = pickPool("shoulders_back");
     let legCorePool = pickPool("legcore");
+    let legsOnlyPool = pickPool("legs_only");
+    let corePool = pickPool("core");
     let recoveryPool = pickPool("mobility");
     let cardioSel = selectFromPool(cardioPool, idx, 5);
     let armsChestSel = selectFromPool(armsChestPool, idx, 5);
@@ -2183,6 +2205,25 @@ function buildDirective(params){
     if(cardioModality) cardioSel = prioritize(cardioSel, cardioPool, e=>e.name.includes("HAMR")||e.name.includes("Shuttle")||e.name.includes("Ladder"));
     if(strengthModality) armsChestSel = prioritize(armsChestSel, armsChestPool, e=>e.name.includes("Hand Release"));
     if(coreModality) legCoreSel = prioritize(legCoreSel, legCorePool, e=>e.name.includes("Cross-Legged Reverse Crunch"));
+
+    // ---- Full-body day builder (experimental — Playbook Appendix A2 style) ----
+    // The Playbook's own Adaptive Program doesn't lock a day to a body-part
+    // category either: every session in its Bodyweight/Metabolic Interval/
+    // Hybrid templates is tagged by focus area (LE/UE/Core) and mixed within
+    // the session. This mirrors that — each full-body day draws a fixed split
+    // (2 legs, 1 upper push, 1 upper pull, 2 core) from the same
+    // restriction-filtered pools used everywhere else, so a restricted member
+    // sees exactly the same universe of safe exercises, just distributed
+    // across days differently instead of bucketed into one.
+    function buildFullBodyDaySel(seed){
+      let legsSel = selectFromPool(legsOnlyPool, seed, 2);
+      let armsSel = selectFromPool(armsChestPool, seed, 1);
+      let shouldersSel = selectFromPool(shouldersBackPool, seed, 1);
+      let coreSel = selectFromPool(corePool, seed, 2);
+      if(strengthModality) armsSel = prioritize(armsSel, armsChestPool, e=>e.name.includes("Hand Release"));
+      if(coreModality) coreSel = prioritize(coreSel, corePool, e=>e.name.includes("Cross-Legged Reverse Crunch"));
+      return legsSel.concat(armsSel, shouldersSel, coreSel);
+    }
     const k = (d)=>`${instanceId}-p${idx}-${d}`;
     const phaseKey = `${instanceId}-p${idx}`;
     // Fully open pool for the regular week's custom day-building (deload keeps
@@ -2236,17 +2277,38 @@ function buildDirective(params){
     // this is the same "always reinitialize at generate time" pattern, not a
     // new persistence rule).
     window.__swap[k('cardio')] = { pool: openPool.slice(), shown: cardioSel.slice(), phaseIdx: idx, scale: false };
-    window.__swap[k('armschest')] = { pool: openPool.slice(), shown: armsChestSel.slice(), phaseIdx: idx, scale: false };
-    window.__swap[k('shouldersback')] = { pool: openPool.slice(), shown: shouldersBackSel.slice(), phaseIdx: idx, scale: false };
-    window.__swap[k('legcore')] = { pool: openPool.slice(), shown: legCoreSel.slice(), phaseIdx: idx, scale: false };
     window.__swap[k('recovery')] = { pool: openPool.slice(), shown: recoverySel.slice(), phaseIdx: idx, scale: false };
-    window.__customDays[phaseKey] = [
-      { dayKey: k('cardio'), title: dayTitles.cardio, isCardioDay: true },
-      { dayKey: k('armschest'), title: "Arms & Chest", isCardioDay: false },
-      { dayKey: k('shouldersback'), title: "Shoulders & Back", isCardioDay: false },
-      { dayKey: k('legcore'), title: "Leg & Core", isCardioDay: false },
-      { dayKey: k('recovery'), title: "Recovery", isCardioDay: false },
-    ];
+
+    if(dayStructure === "fullbody"){
+      // Cardio and Recovery stay dedicated days regardless of this toggle —
+      // Cardio carries the PFRA-test-specific extras (HAMR/sprint file/Long
+      // Slow Run/Gains Lab) and Recovery is a deliberately lower-intensity
+      // day, neither of which is a body-part category in the sense this
+      // toggle is about. Only the 3 mid-week strength/core days stop being
+      // locked to Arms & Chest / Shoulders & Back / Leg & Core.
+      const fbDays = [0,1,2].map(dayOffset=>{
+        const dayKey = k('fullbody'+dayOffset);
+        const sel = buildFullBodyDaySel(idx*3 + dayOffset);
+        window.__swap[dayKey] = { pool: openPool.slice(), shown: sel, phaseIdx: idx, scale: false };
+        return { dayKey: dayKey, title: `Full Body — Day ${dayOffset+1}`, isCardioDay: false };
+      });
+      window.__customDays[phaseKey] = [
+        { dayKey: k('cardio'), title: dayTitles.cardio, isCardioDay: true },
+        ...fbDays,
+        { dayKey: k('recovery'), title: "Recovery", isCardioDay: false },
+      ];
+    } else {
+      window.__swap[k('armschest')] = { pool: openPool.slice(), shown: armsChestSel.slice(), phaseIdx: idx, scale: false };
+      window.__swap[k('shouldersback')] = { pool: openPool.slice(), shown: shouldersBackSel.slice(), phaseIdx: idx, scale: false };
+      window.__swap[k('legcore')] = { pool: openPool.slice(), shown: legCoreSel.slice(), phaseIdx: idx, scale: false };
+      window.__customDays[phaseKey] = [
+        { dayKey: k('cardio'), title: dayTitles.cardio, isCardioDay: true },
+        { dayKey: k('armschest'), title: "Arms & Chest", isCardioDay: false },
+        { dayKey: k('shouldersback'), title: "Shoulders & Back", isCardioDay: false },
+        { dayKey: k('legcore'), title: "Leg & Core", isCardioDay: false },
+        { dayKey: k('recovery'), title: "Recovery", isCardioDay: false },
+      ];
+    }
 
     function renderRegularWeek(){
       const days = window.__customDays[phaseKey];
@@ -2402,6 +2464,12 @@ function buildDirective(params){
           : `No component exemption is set, so this directive is standard PFRP training, not AFP content. If the member's AF Form 469 has a composite, component, or modality exemption, set the applicable status above.`
         }
       </div>
+
+      ${dayStructure === "fullbody" ? `
+      <div class="notes-box" style="border-left-color:var(--amber);">
+        <b>Day Structure: Full-Body Mixed (Experimental)</b><br>
+        Mid-week days are not locked to a body-part category — each pulls a balanced legs / upper-push / upper-pull / core mix from the same restriction-filtered library, following the focus-area tagging approach (LE/UE/Core) used in the Warfighter's Fitness Playbook 2.0 Adaptive Program (Appendix A2) rather than a fixed body-part split. Cardio and Recovery remain dedicated days. Deload week is unchanged by this setting.
+      </div>` : ""}
 
       ${objectiveWarning ? `
       <div class="notes-box" style="border-left-color:var(--amber);">
@@ -2692,6 +2760,7 @@ function collectParamsFromDOM(instanceId){
     timeline: parseInt(document.getElementById('timeline').value)||8,
     objective: document.getElementById('objective').value,
     ability: parseInt(document.getElementById('ability').value)||2,
+    dayStructure: document.getElementById('day_structure').value,
     notesRaw: document.getElementById('notes').value.trim(),
     expiryRaw: document.getElementById('expiry').value,
     holdStartRaw: document.getElementById('hold_start').value,
@@ -2733,6 +2802,7 @@ function editMember(i){
   document.getElementById('timeline').value = m.timeline || 8;
   document.getElementById('objective').value = m.objective || 'general';
   document.getElementById('ability').value = m.ability || 2;
+  document.getElementById('day_structure').value = m.dayStructure || 'split';
   document.getElementById('notes').value = m.notesRaw || '';
   document.getElementById('expiry').value = m.expiryRaw || '';
   document.getElementById('hold_start').value = m.holdStartRaw || '';
@@ -2871,6 +2941,7 @@ function randomParams(instanceId){
     timeline: [4,6,8,12][randomInt(0,3)],
     objective: objectives[randomInt(0,3)],
     ability: randomInt(1,3),
+    dayStructure: Math.random()<0.3 ? 'fullbody' : 'split',
     notesRaw: "",
     expiryRaw: expiryRaw,
     holdStartRaw: holdStartRaw,
@@ -3283,6 +3354,7 @@ function normalizeMember(raw, i){
     timeline: [4,6,8,12].includes(parseInt(raw.timeline)) ? parseInt(raw.timeline) : 8,
     objective: ['general','retest','rtd','fip'].includes(raw.objective) ? raw.objective : 'general',
     ability: [1,2,3].includes(parseInt(raw.ability)) ? parseInt(raw.ability) : 2,
+    dayStructure: raw.dayStructure === 'fullbody' ? 'fullbody' : 'split',
     notesRaw: typeof raw.notesRaw === 'string' ? raw.notesRaw.slice(0,500) : '',
     expiryRaw: typeof raw.expiryRaw === 'string' ? raw.expiryRaw : '',
     holdStartRaw: typeof raw.holdStartRaw === 'string' ? raw.holdStartRaw : '',
