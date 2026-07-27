@@ -112,6 +112,10 @@
     outline:none;
     border-color:var(--amber);
   }
+  .day-title-input{
+    color:var(--ink) !important;
+    background:transparent !important;
+  }
   fieldset{
     border:1px solid var(--panel-line);
     border-radius:2px;
@@ -289,29 +293,6 @@
     border-bottom:1px solid rgba(32,36,31,0.25);
   }
 
-  /* component matrix */
-  .matrix{
-    width:100%;
-    border-collapse:collapse;
-    margin-bottom:6px;
-  }
-  .matrix th{
-    text-align:left;
-    font-family:'IBM Plex Mono',monospace;
-    font-size:9.5px;
-    letter-spacing:0.06em;
-    text-transform:uppercase;
-    color:var(--ink-soft);
-    padding:6px 8px;
-    border-bottom:1px solid rgba(32,36,31,0.3);
-  }
-  .matrix td{
-    padding:9px 8px;
-    font-size:12.5px;
-    border-bottom:1px solid rgba(32,36,31,0.12);
-    vertical-align:top;
-  }
-  .matrix td.comp-name{font-weight:600;}
   .stamp{
     display:inline-block;
     font-family:'IBM Plex Mono',monospace;
@@ -578,7 +559,7 @@
        at the bottom of a page rather than helping. Keep the break rule at the
        .day level instead, which is small enough that avoiding a mid-table
        split there is still worth it without wasting a whole page. */
-    .matrix tr, .day, .profile-strip, .notes-box{page-break-inside:avoid;break-inside:avoid;}
+    .day, .profile-strip, .notes-box{page-break-inside:avoid;break-inside:avoid;}
     .roster-table tr{page-break-inside:avoid;break-inside:avoid;}
     .phase-head, .section-h{page-break-after:avoid;break-after:avoid;}
     .phase-body{display:block !important;padding:8px 12px 10px;}
@@ -593,7 +574,7 @@
 <body>
 
 <div class="topbar">
-  <div class="brand"><b>Fitness Directive Builder</b> · PFL Programming Tool <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--ink-soft);border:1px solid var(--panel-line);border-radius:2px;padding:1px 5px;margin-left:6px;">v2.2</span></div>
+  <div class="brand"><b>Fitness Directive Builder</b> · PFL Programming Tool <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--ink-soft);border:1px solid var(--panel-line);border-radius:2px;padding:1px 5px;margin-left:6px;">v2.4</span></div>
   <div class="refs">REF: AFMAN36-2905 (24 Mar 2026) · Warfighter's Fitness Playbook 2.0 · UNOFFICIAL PLANNING AID</div>
 </div>
 
@@ -771,7 +752,7 @@
 
       <div class="restr-block">
         <div class="restr-head">Lower Extremity</div>
-        <div class="sub" style="margin-bottom:6px;">Not an official PFRA test component — does not affect PFRA Hold or the Component Status Matrix, only training programming below.</div>
+        <div class="sub" style="margin-bottom:6px;">Not an official PFRA test component — does not affect PFRA Hold, only training programming below.</div>
         <select id="lower_type">
           <option value="none">Not restricted</option>
           <option value="partial">Restricted — avoid loaded lower-body work and high-impact cardio</option>
@@ -1338,53 +1319,6 @@ function buildDirective(params){
     }
   }
   const whtrDietaryTriggered = !R.preg && whtr !== null && whtr >= 0.55;
-
-  // ---- Component matrix (AFMAN36-2905, 24 Mar 2026, para 3.1.2 / 3.7 / Table 3.3 / Table 4.1) ----
-  function componentStatus(type, forcedExempt){
-    if(forcedExempt) return "exempt";
-    if(type==="component") return "exempt";
-    if(type==="modality") return "modality";
-    return "tested";
-  }
-  const cardioStatus = componentStatus(cardioType, R.preg);
-  const strengthStatus = componentStatus(strengthType, R.preg);
-  const coreStatus = componentStatus(coreType, R.standing || R.preg);
-  const bodyCompExempt = R.preg; // WHtR is required for all component/composite medical exemptions except pregnancy (para 4.1.1, 4.1.4)
-
-  const STATUS_LABEL = {exempt:"EXEMPT", modality:"MODALITY", tested:"TESTED"};
-
-  const matrixRows = [
-    {
-      name:"Cardiorespiratory (50 pts)",
-      status: cardioStatus,
-      note: R.preg ? "Pregnancy — prohibited from PFRA (composite exemption, para 4.1.4)" :
-            cardioType==="component" ? "Component-exempt per AF Form 469 — PFRA Hold applies" :
-            cardioType==="modality" ? "Exercise Modality Exemption — excused from 2.0-mi run, cleared for 20m HAMR. Ready status maintained, no PFRA Hold (para 3.10.7)" :
-            "Tested — 2.0-mi run or 20m HAMR; 2km walk only if authorized on AF Form 469"
-    },
-    {
-      name:"Body Composition (20 pts, no minimum)",
-      status: bodyCompExempt ? "exempt" : "tested",
-      note: R.preg ? "Deferred with cardio per pregnancy composite exemption" : "WHtR required for all component/composite medical exemptions — verify current AF Form 469 (para 4.1.1)"
-    },
-    {
-      name:"Muscular Strength (15 pts)",
-      status: strengthStatus,
-      note: R.preg ? "Pregnancy — prohibited from PFRA (composite exemption, para 4.1.4)" :
-            strengthType==="component" ? "Component-exempt per AF Form 469 — PFRA Hold applies" :
-            strengthType==="modality" ? "Exercise Modality Exemption — excused from push-up, cleared for 2-min HRPU. Ready status maintained, no PFRA Hold (para 3.10.7)" :
-            "Tested — 1-min push-up or 2-min HRPU"
-    },
-    {
-      name:"Core Endurance (15 pts)",
-      status: coreStatus,
-      note: R.preg ? "Pregnancy — prohibited from PFRA (composite exemption, para 4.1.4)" :
-            R.standing && coreType!=="component" ? "No prolonged static hold — excludes timed forearm plank; sit-up/CLRC options remain per core status" :
-            coreType==="component" ? "Component-exempt per AF Form 469 — PFRA Hold applies" :
-            coreType==="modality" ? "Exercise Modality Exemption — excused from sit-up, cleared for CLRC or timed plank. Ready status maintained, no PFRA Hold (para 3.10.7)" :
-            "Tested — 1-min sit-up, 2-min CLRC, or timed forearm plank"
-    }
-  ];
 
   // ---- Exercise prescription database ----
   // Each kind maps to [phase0, phase1, phase2] -> {sr, load}
@@ -2345,33 +2279,37 @@ function buildDirective(params){
     // 5 days, fixed narrow per-category pools, never reflects custom day edits.
     function renderDeloadWeek(){
       const kk = (d)=> k(d+'-deload');
+      const deloadContainerId = `deload-days-${phaseKey}`;
+      const delBtn = (dayId)=> `<span class="no-print" style="float:right;"><button type="button" class="view-btn subtle" onclick="deleteDeloadDay('${deloadContainerId}','${dayId}')">✕ Delete Day</button></span>`;
       return `
-        <div class="day">
-          <div class="dname">Day 1 · ${dayTitles.cardio} (Deload)</div>
+        <div id="${deloadContainerId}">
+        <div class="day" id="${phaseKey}-deload-day1">
+          <div class="dname">Day 1 · ${dayTitles.cardio} (Deload)${delBtn(phaseKey+'-deload-day1')}</div>
           ${dayNotes.cardio?`<div class="dnote">${dayNotes.cardio}</div>`:""}
           ${exTable(cardioSel, idx, true, kk('cardio'), cardioPool)}
           <div class="dnote" style="margin-top:6px;">HIIT/HAMR/sprint work paused this week — deload is for recovery, not intensity.</div>
         </div>
-        <div class="day">
-          <div class="dname">Day 2 · Arms &amp; Chest (Deload)</div>
+        <div class="day" id="${phaseKey}-deload-day2">
+          <div class="dname">Day 2 · Arms &amp; Chest (Deload)${delBtn(phaseKey+'-deload-day2')}</div>
           ${dayNotes.upperStrength?`<div class="dnote">${dayNotes.upperStrength}</div>`:""}
           ${exTable(armsChestSel, idx, true, kk('armschest'), armsChestPool)}
         </div>
-        <div class="day">
-          <div class="dname">Day 3 · Shoulders &amp; Back (Deload)</div>
+        <div class="day" id="${phaseKey}-deload-day3">
+          <div class="dname">Day 3 · Shoulders &amp; Back (Deload)${delBtn(phaseKey+'-deload-day3')}</div>
           ${dayNotes.upperStrength?`<div class="dnote">${dayNotes.upperStrength}</div>`:""}
           ${exTable(shouldersBackSel, idx, true, kk('shouldersback'), shouldersBackPool)}
         </div>
-        <div class="day">
-          <div class="dname">Day 4 · Leg &amp; Core (Deload)</div>
+        <div class="day" id="${phaseKey}-deload-day4">
+          <div class="dname">Day 4 · Leg &amp; Core (Deload)${delBtn(phaseKey+'-deload-day4')}</div>
           ${dayNotes.legCore?`<div class="dnote">${dayNotes.legCore}</div>`:""}
           ${exTable(legCoreSel, idx, true, kk('legcore'), legCorePool)}
         </div>
-        <div class="day">
-          <div class="dname">Day 5 · Recovery</div>
+        <div class="day" id="${phaseKey}-deload-day5">
+          <div class="dname">Day 5 · Recovery${delBtn(phaseKey+'-deload-day5')}</div>
           <div class="ddesc">Active recovery — light mobility and stretching, not a loaded training session.</div>
           ${dayNotes.recovery?`<div class="dnote">${dayNotes.recovery}</div>`:""}
           ${exTable(recoverySel, idx, false, kk('recovery'), recoveryPool)}
+        </div>
         </div>
       `;
     }
@@ -2403,14 +2341,6 @@ function buildDirective(params){
   else if(R.lower) restrictionList.push("Lower Extremity: Restricted (avoid loaded lower-body work)");
   if(R.preg) restrictionList.push("Pregnancy profile");
   if(R.standing) restrictionList.push("No prolonged standing / static hold");
-
-  const matrixHTML = matrixRows.map(r=>`
-    <tr>
-      <td class="comp-name">${r.name}</td>
-      <td><span class="stamp ${r.status}">${STATUS_LABEL[r.status]}</span></td>
-      <td>${r.note}</td>
-    </tr>
-  `).join("");
 
   const today = new Date();
   const docId = `FD-${today.getFullYear()}${String(today.getMonth()+1).padStart(2,'0')}${String(today.getDate()).padStart(2,'0')}-${Math.floor(Math.random()*900+100)}`;
@@ -2547,12 +2477,6 @@ function buildDirective(params){
       </div>` : ""}
       `;
       })() : ""}
-
-      <h4 class="section-h">Component Status Matrix</h4>
-      <table class="matrix">
-        <thead><tr><th>Component</th><th>Status</th><th>Basis</th></tr></thead>
-        <tbody>${matrixHTML}</tbody>
-      </table>
 
       ${restrictionList.length ? `
       <div class="notes-box">
@@ -2698,6 +2622,25 @@ function setCardioDay(phaseKey, dayIdx){
   days.forEach(d => d.isCardioDay = false);
   days[dayIdx].isCardioDay = true;
   reRenderRegularWeek(phaseKey);
+}
+
+// ---- Deload week day deletion (deload only — deliberately kept simple, no
+// state array behind it like the regular week's day system). Direct DOM
+// removal of the day's element, blocked at 1 remaining day. No add-back, no
+// rename, no cardio-day designation — deload otherwise stays the fixed
+// 5-category structure. ----
+function deleteDeloadDay(containerId, dayId){
+  const container = document.getElementById(containerId);
+  if(!container) return;
+  const remaining = container.querySelectorAll('.day').length;
+  if(remaining <= 1){
+    alert('At least one deload day must remain.');
+    return;
+  }
+  const dayEl = document.getElementById(dayId);
+  const label = dayEl ? dayEl.querySelector('.dname')?.textContent?.replace('✕ Delete Day','').trim() : 'this day';
+  if(!confirm(`Delete "${label}" from the deload week? This cannot be undone.`)) return;
+  if(dayEl) dayEl.remove();
 }
 
 // ---- Collect params from the main intake form ----
