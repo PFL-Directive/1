@@ -574,7 +574,7 @@
 <body>
 
 <div class="topbar">
-  <div class="brand"><b>Fitness Directive Builder</b> · PFL Programming Tool <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--ink-soft);border:1px solid var(--panel-line);border-radius:2px;padding:1px 5px;margin-left:6px;">v2.6</span></div>
+  <div class="brand"><b>Fitness Directive Builder</b> · PFL Programming Tool <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--ink-soft);border:1px solid var(--panel-line);border-radius:2px;padding:1px 5px;margin-left:6px;">v2.9</span></div>
   <div class="refs">REF: AFMAN36-2905 (24 Mar 2026) · Warfighter's Fitness Playbook 2.0 · UNOFFICIAL PLANNING AID</div>
 </div>
 
@@ -725,7 +725,11 @@
         <option value="split">Split by Category (Arms &amp; Chest / Shoulders &amp; Back / Leg &amp; Core)</option>
         <option value="fullbody">Full-Body Mixed — Experimental (Playbook Appendix A2 style)</option>
       </select>
-      <div class="sub" style="margin-top:4px;">Full-Body Mixed drops the body-part day labels — each mid-week day pulls a balanced legs/upper-push/upper-pull/core mix from the same restriction-filtered pools instead. Cardio and Recovery stay dedicated days either way. Deload week is unaffected by this setting.</div>
+      <div class="sub" style="margin-top:4px;">Full-Body Mixed drops the body-part day labels across all 6 days — each pulls a balanced legs/upper-push/upper-pull/core mix from the same restriction-filtered pools instead. Cardio-specific content (HAMR/sprint file/Gains Lab) still attaches to whichever day is designated Cardio. Deload week is unaffected by this setting.</div>
+      <div class="chk" style="margin-top:8px;">
+        <input type="checkbox" id="no_cardio_day">
+        <label for="no_cardio_day"><span class="lbl">Remove Cardio Day</span><span class="desc">Split mode: drops the Cardio day entirely (5 days instead of 6). Full-Body Mixed: keeps all 6 days, but none carries HAMR/sprint-file/Gains Lab content. A PFL can still manually Add Day or use "Make Cardio Day" afterward to bring it back.</span></label>
+      </div>
     </div>
 
     <fieldset>
@@ -1235,6 +1239,7 @@ function buildDirective(params){
   const objective = params.objective;
   const ability = params.ability||2;
   const dayStructure = params.dayStructure === "fullbody" ? "fullbody" : "split";
+  const noCardioDay = !!params.noCardioDay;
   const notes = escapeHtml(params.notesRaw||"");
   const expiryRaw = params.expiryRaw||"";
   const cardioType = params.cardioType||"none";
@@ -2298,33 +2303,32 @@ function buildDirective(params){
     }
     window.__cardioExtrasFns[phaseKey] = renderCardioExtras;
 
-    // Regular week: fully dynamic day list, initialized fresh with today's 5
-    // sensible defaults every time this phase renders (matching the existing
-    // precedent that Swap/Add/Remove already don't survive a fresh Generate —
-    // this is the same "always reinitialize at generate time" pattern, not a
-    // new persistence rule).
-    window.__swap[k('cardio')] = { pool: openPool.slice(), shown: cardioSel.slice(), phaseIdx: idx, scale: false };
-    window.__swap[k('recovery')] = { pool: openPool.slice(), shown: recoverySel.slice(), phaseIdx: idx, scale: false };
-
     if(dayStructure === "fullbody"){
-      // Cardio and Recovery stay dedicated days regardless of this toggle —
-      // Cardio carries the PFRA-test-specific extras (HAMR/sprint file/Long
-      // Slow Run/Gains Lab) and Recovery is a deliberately lower-intensity
-      // day, neither of which is a body-part category in the sense this
-      // toggle is about. Only the 3 mid-week strength/core days stop being
-      // locked to Arms & Chest / Shoulders & Back / Leg & Core.
-      const fbDays = [0,1,2].map(dayOffset=>{
+      // Fully applied across all 6 days per explicit request — no day is
+      // locked to a body-part category, and Cardio/Recovery are no longer
+      // dedicated day types either. Every day's own exercise table draws the
+      // same balanced legs/upper-push/upper-pull/core mix (Playbook Appendix
+      // A2 style). Cardio-specific content (HAMR, sprint file, Long Slow Run,
+      // Gains Lab) still attaches to whichever day is designated Cardio —
+      // same "Make Cardio Day" mechanic as before — it's PFRA-test-specific
+      // supplementary content layered on top of a day, not a body-part
+      // category, so it's out of scope for this toggle either way. Defaults
+      // to Day 1, same as the split mode default before any PFL edits.
+      const fbDays = [0,1,2,3,4,5].map(dayOffset=>{
         const dayKey = k('fullbody'+dayOffset);
-        const sel = buildFullBodyDaySel(idx*3 + dayOffset);
+        const sel = buildFullBodyDaySel(idx*6 + dayOffset);
         window.__swap[dayKey] = { pool: openPool.slice(), shown: sel, phaseIdx: idx, scale: false };
-        return { dayKey: dayKey, title: `Full Body — Day ${dayOffset+1}`, isCardioDay: false };
+        return { dayKey: dayKey, title: `Full Body — Day ${dayOffset+1}`, isCardioDay: !noCardioDay && dayOffset===0 };
       });
-      window.__customDays[phaseKey] = [
-        { dayKey: k('cardio'), title: dayTitles.cardio, isCardioDay: true },
-        ...fbDays,
-        { dayKey: k('recovery'), title: "Recovery", isCardioDay: false },
-      ];
+      window.__customDays[phaseKey] = fbDays;
     } else {
+      // Regular week: fully dynamic day list, initialized fresh with today's
+      // 5 sensible defaults every time this phase renders (matching the
+      // existing precedent that Swap/Add/Remove already don't survive a
+      // fresh Generate — this is the same "always reinitialize at generate
+      // time" pattern, not a new persistence rule).
+      window.__swap[k('cardio')] = { pool: openPool.slice(), shown: cardioSel.slice(), phaseIdx: idx, scale: false };
+      window.__swap[k('recovery')] = { pool: openPool.slice(), shown: recoverySel.slice(), phaseIdx: idx, scale: false };
       // If a member is fully Component-Exempt from a domain, its category
       // pool now correctly comes back empty (see pickPool fixes above) — that
       // day shouldn't be force-populated or mislabeled with unrelated
@@ -2343,12 +2347,19 @@ function buildDirective(params){
         return { dayKey: k(subKey), title: "General Conditioning (Substituted)", isCardioDay: false };
       }
       const legCoreTitle = R.core ? "Leg Training" : (R.lowerFull ? "Core Training" : "Leg & Core");
+      // 6th day: no natural 6th body-part category exists in the fixed
+      // Cardio/Arms & Chest/Shoulders & Back/Leg & Core/Recovery set, so it
+      // reuses the same balanced legs/upper-push/upper-pull/core mix as
+      // Full-Body mode rather than force-splitting an existing category.
+      const day6Sel = buildFullBodyDaySel(idx*6 + 5);
+      window.__swap[k('additional')] = { pool: openPool.slice(), shown: day6Sel, phaseIdx: idx, scale: false };
       window.__customDays[phaseKey] = [
-        { dayKey: k('cardio'), title: dayTitles.cardio, isCardioDay: true },
+        ...(noCardioDay ? [] : [{ dayKey: k('cardio'), title: dayTitles.cardio, isCardioDay: true }]),
         midWeekSlot(armsChestPool, armsChestSel, "Arms & Chest", 'armschest'),
         midWeekSlot(shouldersBackPool, shouldersBackSel, "Shoulders & Back", 'shouldersback'),
         midWeekSlot(legCorePool, legCoreSel, legCoreTitle, 'legcore'),
         { dayKey: k('recovery'), title: "Recovery", isCardioDay: false },
+        { dayKey: k('additional'), title: "Additional Conditioning", isCardioDay: false },
       ];
     }
 
@@ -2510,7 +2521,16 @@ function buildDirective(params){
       ${dayStructure === "fullbody" ? `
       <div class="notes-box" style="border-left-color:var(--amber);">
         <b>Day Structure: Full-Body Mixed (Experimental)</b><br>
-        Mid-week days are not locked to a body-part category — each pulls a balanced legs / upper-push / upper-pull / core mix from the same restriction-filtered library, following the focus-area tagging approach (LE/UE/Core) used in the Warfighter's Fitness Playbook 2.0 Adaptive Program (Appendix A2) rather than a fixed body-part split. Cardio and Recovery remain dedicated days. Deload week is unchanged by this setting.
+        Every day pulls a balanced legs / upper-push / upper-pull / core mix from the same restriction-filtered library, following the focus-area tagging approach (LE/UE/Core) used in the Warfighter's Fitness Playbook 2.0 Adaptive Program (Appendix A2) rather than a fixed body-part split — no day is locked to a category, and Cardio/Recovery are no longer dedicated day types either. Cardio-specific content (HAMR, sprint file, Long Slow Run, Gains Lab) still attaches to whichever day is designated Cardio, defaulting to Day 1 — that's PFRA-test-specific supplementary content, not a body-part category. Deload week is unchanged by this setting.
+      </div>` : ""}
+
+      ${noCardioDay ? `
+      <div class="notes-box" style="border-left-color:var(--amber);">
+        <b>Cardio Day Removed</b><br>
+        ${dayStructure === "fullbody"
+          ? "No day carries HAMR, sprint file, Long Slow Run, or Gains Lab content — every day below is still a Full-Body Mixed session, just without any of that PFRA-cardio-test-specific programming attached."
+          : "The Cardio day was dropped entirely (5 days below instead of 6) — no HAMR, sprint file, Long Slow Run, or Gains Lab content is included in this directive."}
+        A PFL can still manually Add Day or use "Make Cardio Day" on any remaining day afterward to bring it back.
       </div>` : ""}
 
       ${objectiveWarning ? `
@@ -2803,6 +2823,7 @@ function collectParamsFromDOM(instanceId){
     objective: document.getElementById('objective').value,
     ability: parseInt(document.getElementById('ability').value)||2,
     dayStructure: document.getElementById('day_structure').value,
+    noCardioDay: document.getElementById('no_cardio_day').checked,
     notesRaw: document.getElementById('notes').value.trim(),
     expiryRaw: document.getElementById('expiry').value,
     holdStartRaw: document.getElementById('hold_start').value,
@@ -2845,6 +2866,7 @@ function editMember(i){
   document.getElementById('objective').value = m.objective || 'general';
   document.getElementById('ability').value = m.ability || 2;
   document.getElementById('day_structure').value = m.dayStructure || 'split';
+  document.getElementById('no_cardio_day').checked = !!m.noCardioDay;
   document.getElementById('notes').value = m.notesRaw || '';
   document.getElementById('expiry').value = m.expiryRaw || '';
   document.getElementById('hold_start').value = m.holdStartRaw || '';
@@ -2984,6 +3006,7 @@ function randomParams(instanceId){
     objective: objectives[randomInt(0,2)],
     ability: randomInt(1,3),
     dayStructure: Math.random()<0.3 ? 'fullbody' : 'split',
+    noCardioDay: Math.random()<0.1,
     notesRaw: "",
     expiryRaw: expiryRaw,
     holdStartRaw: holdStartRaw,
@@ -3397,6 +3420,7 @@ function normalizeMember(raw, i){
     objective: ['general','afp','fip'].includes(raw.objective) ? raw.objective : 'general',
     ability: [1,2,3].includes(parseInt(raw.ability)) ? parseInt(raw.ability) : 2,
     dayStructure: raw.dayStructure === 'fullbody' ? 'fullbody' : 'split',
+    noCardioDay: !!raw.noCardioDay,
     notesRaw: typeof raw.notesRaw === 'string' ? raw.notesRaw.slice(0,500) : '',
     expiryRaw: typeof raw.expiryRaw === 'string' ? raw.expiryRaw : '',
     holdStartRaw: typeof raw.holdStartRaw === 'string' ? raw.holdStartRaw : '',
