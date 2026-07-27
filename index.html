@@ -574,7 +574,7 @@
 <body>
 
 <div class="topbar">
-  <div class="brand"><b>Fitness Directive Builder</b> · PFL Programming Tool <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--ink-soft);border:1px solid var(--panel-line);border-radius:2px;padding:1px 5px;margin-left:6px;">v2.9</span></div>
+  <div class="brand"><b>Fitness Directive Builder</b> · PFL Programming Tool <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--ink-soft);border:1px solid var(--panel-line);border-radius:2px;padding:1px 5px;margin-left:6px;">v3.0</span></div>
   <div class="refs">REF: AFMAN36-2905 (24 Mar 2026) · Warfighter's Fitness Playbook 2.0 · UNOFFICIAL PLANNING AID</div>
 </div>
 
@@ -2303,131 +2303,119 @@ function buildDirective(params){
     }
     window.__cardioExtrasFns[phaseKey] = renderCardioExtras;
 
-    if(dayStructure === "fullbody"){
-      // Fully applied across all 6 days per explicit request — no day is
-      // locked to a body-part category, and Cardio/Recovery are no longer
-      // dedicated day types either. Every day's own exercise table draws the
-      // same balanced legs/upper-push/upper-pull/core mix (Playbook Appendix
-      // A2 style). Cardio-specific content (HAMR, sprint file, Long Slow Run,
-      // Gains Lab) still attaches to whichever day is designated Cardio —
-      // same "Make Cardio Day" mechanic as before — it's PFRA-test-specific
-      // supplementary content layered on top of a day, not a body-part
-      // category, so it's out of scope for this toggle either way. Defaults
-      // to Day 1, same as the split mode default before any PFL edits.
-      const fbDays = [0,1,2,3,4,5].map(dayOffset=>{
-        const dayKey = k('fullbody'+dayOffset);
-        const sel = buildFullBodyDaySel(idx*6 + dayOffset);
-        window.__swap[dayKey] = { pool: openPool.slice(), shown: sel, phaseIdx: idx, scale: false };
-        return { dayKey: dayKey, title: `Full Body — Day ${dayOffset+1}`, isCardioDay: !noCardioDay && dayOffset===0 };
-      });
-      window.__customDays[phaseKey] = fbDays;
-    } else {
-      // Regular week: fully dynamic day list, initialized fresh with today's
-      // 5 sensible defaults every time this phase renders (matching the
-      // existing precedent that Swap/Add/Remove already don't survive a
-      // fresh Generate — this is the same "always reinitialize at generate
-      // time" pattern, not a new persistence rule).
-      window.__swap[k('cardio')] = { pool: openPool.slice(), shown: cardioSel.slice(), phaseIdx: idx, scale: false };
-      window.__swap[k('recovery')] = { pool: openPool.slice(), shown: recoverySel.slice(), phaseIdx: idx, scale: false };
-      // If a member is fully Component-Exempt from a domain, its category
-      // pool now correctly comes back empty (see pickPool fixes above) — that
-      // day shouldn't be force-populated or mislabeled with unrelated
-      // content by default. Substitute a generic day pulling from the open
-      // pool instead. A PFL can still manually Add Day to bring a specific
-      // category back at any time, and can Delete Day if they'd rather not
-      // have the substitute at all — neither is auto-decided here.
-      function midWeekSlot(pool, sel, title, key){
-        if(pool.length > 0){
-          window.__swap[k(key)] = { pool: openPool.slice(), shown: sel.slice(), phaseIdx: idx, scale: false };
-          return { dayKey: k(key), title: title, isCardioDay: false };
-        }
-        const subKey = key+'_sub';
-        const subSel = selectFromPool(openPool, idx*3 + key.length, 5);
-        window.__swap[k(subKey)] = { pool: openPool.slice(), shown: subSel, phaseIdx: idx, scale: false };
-        return { dayKey: k(subKey), title: "General Conditioning (Substituted)", isCardioDay: false };
-      }
-      const legCoreTitle = R.core ? "Leg Training" : (R.lowerFull ? "Core Training" : "Leg & Core");
-      // 6th day: no natural 6th body-part category exists in the fixed
-      // Cardio/Arms & Chest/Shoulders & Back/Leg & Core/Recovery set, so it
-      // reuses the same balanced legs/upper-push/upper-pull/core mix as
-      // Full-Body mode rather than force-splitting an existing category.
-      const day6Sel = buildFullBodyDaySel(idx*6 + 5);
-      window.__swap[k('additional')] = { pool: openPool.slice(), shown: day6Sel, phaseIdx: idx, scale: false };
-      window.__customDays[phaseKey] = [
-        ...(noCardioDay ? [] : [{ dayKey: k('cardio'), title: dayTitles.cardio, isCardioDay: true }]),
-        midWeekSlot(armsChestPool, armsChestSel, "Arms & Chest", 'armschest'),
-        midWeekSlot(shouldersBackPool, shouldersBackSel, "Shoulders & Back", 'shouldersback'),
-        midWeekSlot(legCorePool, legCoreSel, legCoreTitle, 'legcore'),
-        { dayKey: k('recovery'), title: "Recovery", isCardioDay: false },
-        { dayKey: k('additional'), title: "Additional Conditioning", isCardioDay: false },
-      ];
-    }
+    // Builds a full day array + swap-state for one "week" (regular or
+    // deload) under the given key, following whichever Day Structure/Remove
+    // Cardio Day settings are active — both weeks now go through the exact
+    // same construction logic, differing only in scale (reduced volume for
+    // deload) and the key namespace their days live under, so both get full
+    // Add/Delete/Rename Day and Make Cardio Day parity.
+    function buildWeek(weekKey, scale, labelSuffix){
+      const kw = (d)=>`${weekKey}-${d}`;
+      const suf = labelSuffix ? ` ${labelSuffix}` : "";
+      window.__phaseIdxByKey[weekKey] = idx;
+      window.__openPoolByKey[weekKey] = openPool;
 
-    function renderRegularWeek(){
-      const days = window.__customDays[phaseKey];
+      if(dayStructure === "fullbody"){
+        const fbDays = [0,1,2,3,4,5].map(dayOffset=>{
+          const dayKey = kw('fullbody'+dayOffset);
+          const sel = buildFullBodyDaySel(idx*6 + dayOffset);
+          window.__swap[dayKey] = { pool: openPool.slice(), shown: sel, phaseIdx: idx, scale: scale };
+          return { dayKey: dayKey, title: `Full Body — Day ${dayOffset+1}${suf}`, isCardioDay: !noCardioDay && dayOffset===0 };
+        });
+        window.__customDays[weekKey] = fbDays;
+      } else {
+        window.__swap[kw('cardio')] = { pool: openPool.slice(), shown: cardioSel.slice(), phaseIdx: idx, scale: scale };
+        window.__swap[kw('recovery')] = { pool: openPool.slice(), shown: recoverySel.slice(), phaseIdx: idx, scale: scale };
+        // If a member is fully Component-Exempt from a domain, its category
+        // pool now correctly comes back empty (see pickPool fixes above) — that
+        // day shouldn't be force-populated or mislabeled with unrelated
+        // content by default. Substitute a generic day pulling from the open
+        // pool instead. A PFL can still manually Add Day to bring a specific
+        // category back at any time, and can Delete Day if they'd rather not
+        // have the substitute at all — neither is auto-decided here.
+        function midWeekSlot(pool, sel, title, key){
+          if(pool.length > 0){
+            window.__swap[kw(key)] = { pool: openPool.slice(), shown: sel.slice(), phaseIdx: idx, scale: scale };
+            return { dayKey: kw(key), title: title+suf, isCardioDay: false };
+          }
+          const subKey = key+'_sub';
+          const subSel = selectFromPool(openPool, idx*3 + key.length, 5);
+          window.__swap[kw(subKey)] = { pool: openPool.slice(), shown: subSel, phaseIdx: idx, scale: scale };
+          return { dayKey: kw(subKey), title: "General Conditioning (Substituted)"+suf, isCardioDay: false };
+        }
+        const legCoreTitle = R.core ? "Leg Training" : (R.lowerFull ? "Core Training" : "Leg & Core");
+        // 6th day: no natural 6th body-part category exists in the fixed
+        // Cardio/Arms & Chest/Shoulders & Back/Leg & Core/Recovery set, so it
+        // reuses the same balanced legs/upper-push/upper-pull/core mix as
+        // Full-Body mode rather than force-splitting an existing category.
+        const day6Sel = buildFullBodyDaySel(idx*6 + 5);
+        window.__swap[kw('additional')] = { pool: openPool.slice(), shown: day6Sel, phaseIdx: idx, scale: scale };
+        window.__customDays[weekKey] = [
+          ...(noCardioDay ? [] : [{ dayKey: kw('cardio'), title: dayTitles.cardio+suf, isCardioDay: true }]),
+          midWeekSlot(armsChestPool, armsChestSel, "Arms & Chest", 'armschest'),
+          midWeekSlot(shouldersBackPool, shouldersBackSel, "Shoulders & Back", 'shouldersback'),
+          midWeekSlot(legCorePool, legCoreSel, legCoreTitle, 'legcore'),
+          { dayKey: kw('recovery'), title: "Recovery"+suf, isCardioDay: false },
+          { dayKey: kw('additional'), title: "Additional Conditioning"+suf, isCardioDay: false },
+        ];
+      }
+    }
+    buildWeek(phaseKey, false, "");
+    const deloadKey = phaseKey + '-deload';
+    buildWeek(deloadKey, true, "(Deload)");
+
+    // Shared by both regular and deload weeks — same day mechanics
+    // (Add/Delete/Rename Day, Make Cardio Day) for both. cardioExtraRenderer
+    // is the one deliberate difference: regular week's designated Cardio day
+    // gets the full HAMR/sprint-file/LSR/Gains Lab block, while deload's gets
+    // a lighter "paused" note instead, since showing full interval/test-pace
+    // content would contradict deload's actual reduced-intensity purpose —
+    // that's a content decision, not a day-structure one, so it stays.
+    // Restriction-specific guidance notes, identified by each day's
+    // underlying category — still derivable from the dayKey suffix even
+    // after a PFL renames the day, since renaming only changes .title.
+    // Previously deload-only content; now shown on both weeks for genuine
+    // parity rather than being dropped when deload's bespoke rendering was
+    // removed. Full-Body/Additional Conditioning/substituted days don't map
+    // cleanly to one category, so they intentionally show nothing here.
+    function dayNoteFor(dayKey){
+      if(dayKey.endsWith('-cardio')) return dayNotes.cardio;
+      if(dayKey.endsWith('-armschest') || dayKey.endsWith('-shouldersback')) return dayNotes.upperStrength;
+      if(dayKey.endsWith('-legcore')) return dayNotes.legCore;
+      if(dayKey.endsWith('-recovery')) return dayNotes.recovery;
+      return "";
+    }
+    function renderWeekDays(weekKey, cardioExtraRenderer){
+      const days = window.__customDays[weekKey];
       const dayDivs = days.map((day, dayIdx) => {
         const cardioBanner = day.isCardioDay ? `<div class="dnote" style="color:var(--amber);font-weight:600;">Designated Cardio Day — HAMR/sprint pacing/Long Slow Run/Gains Lab content attaches here</div>` : "";
         return `
         <div class="day">
           <div class="dname">
-            <input type="text" class="day-title-input no-print" value="${escapeHtml(day.title)}" onchange="renameCustomDay('${phaseKey}',${dayIdx},this.value)" style="font-weight:700;font-size:15px;border:none;border-bottom:1px dashed var(--panel-line);background:transparent;width:55%;font-family:inherit;">
+            <input type="text" class="day-title-input no-print" value="${escapeHtml(day.title)}" onchange="renameCustomDay('${weekKey}',${dayIdx},this.value)" style="font-weight:700;font-size:15px;border:none;border-bottom:1px dashed var(--panel-line);background:transparent;width:55%;font-family:inherit;">
             <span class="day-title-print" style="display:none;">${escapeHtml(day.title)}</span>
             <span class="no-print" style="float:right;">
-              <button type="button" class="view-btn subtle" onclick="setCardioDay('${phaseKey}',${dayIdx})" ${day.isCardioDay?'disabled':''}>Make Cardio Day</button>
-              <button type="button" class="view-btn subtle" onclick="deleteCustomDay('${phaseKey}',${dayIdx})">✕ Delete Day</button>
+              <button type="button" class="view-btn subtle" onclick="setCardioDay('${weekKey}',${dayIdx})" ${day.isCardioDay?'disabled':''}>Make Cardio Day</button>
+              <button type="button" class="view-btn subtle" onclick="deleteCustomDay('${weekKey}',${dayIdx})">✕ Delete Day</button>
             </span>
           </div>
           ${cardioBanner}
+          ${dayNoteFor(day.dayKey) ? `<div class="dnote">${dayNoteFor(day.dayKey)}</div>` : ""}
           <table class="exlist" id="table-${day.dayKey}">${buildExTableInner(day.dayKey)}</table>
-          ${day.isCardioDay ? renderCardioExtras() : ""}
+          ${day.isCardioDay ? cardioExtraRenderer() : ""}
         </div>`;
       }).join("");
-      return `<div id="days-${phaseKey}">${dayDivs}
+      return `<div id="days-${weekKey}">${dayDivs}
         <div class="no-print" style="margin-top:10px;">
-          <button type="button" class="view-btn" onclick="addCustomDay('${phaseKey}')" ${days.length>=7?'disabled title="Maximum 7 days"':''}>+ Add Day (${days.length}/7)</button>
+          <button type="button" class="view-btn" onclick="addCustomDay('${weekKey}')" ${days.length>=7?'disabled title="Maximum 7 days"':''}>+ Add Day (${days.length}/7)</button>
         </div>
       </div>`;
     }
-    window.__renderRegularWeekFns[phaseKey] = renderRegularWeek;
-
-    // Deload week — completely unchanged from before this restructure: fixed
-    // 5 days, fixed narrow per-category pools, never reflects custom day edits.
-    function renderDeloadWeek(){
-      const kk = (d)=> k(d+'-deload');
-      const deloadContainerId = `deload-days-${phaseKey}`;
-      const delBtn = (dayId)=> `<span class="no-print" style="float:right;"><button type="button" class="view-btn subtle" onclick="deleteDeloadDay('${deloadContainerId}','${dayId}')">✕ Delete Day</button></span>`;
-      return `
-        <div id="${deloadContainerId}">
-        <div class="day" id="${phaseKey}-deload-day1">
-          <div class="dname">Day 1 · ${dayTitles.cardio} (Deload)${delBtn(phaseKey+'-deload-day1')}</div>
-          ${dayNotes.cardio?`<div class="dnote">${dayNotes.cardio}</div>`:""}
-          ${exTable(cardioSel, idx, true, kk('cardio'), cardioPool)}
-          <div class="dnote" style="margin-top:6px;">HIIT/HAMR/sprint work paused this week — deload is for recovery, not intensity.</div>
-        </div>
-        <div class="day" id="${phaseKey}-deload-day2">
-          <div class="dname">Day 2 · Arms &amp; Chest (Deload)${delBtn(phaseKey+'-deload-day2')}</div>
-          ${dayNotes.upperStrength?`<div class="dnote">${dayNotes.upperStrength}</div>`:""}
-          ${exTable(armsChestSel, idx, true, kk('armschest'), armsChestPool)}
-        </div>
-        <div class="day" id="${phaseKey}-deload-day3">
-          <div class="dname">Day 3 · Shoulders &amp; Back (Deload)${delBtn(phaseKey+'-deload-day3')}</div>
-          ${dayNotes.upperStrength?`<div class="dnote">${dayNotes.upperStrength}</div>`:""}
-          ${exTable(shouldersBackSel, idx, true, kk('shouldersback'), shouldersBackPool)}
-        </div>
-        <div class="day" id="${phaseKey}-deload-day4">
-          <div class="dname">Day 4 · Leg &amp; Core (Deload)${delBtn(phaseKey+'-deload-day4')}</div>
-          ${dayNotes.legCore?`<div class="dnote">${dayNotes.legCore}</div>`:""}
-          ${exTable(legCoreSel, idx, true, kk('legcore'), legCorePool)}
-        </div>
-        <div class="day" id="${phaseKey}-deload-day5">
-          <div class="dname">Day 5 · Recovery${delBtn(phaseKey+'-deload-day5')}</div>
-          <div class="ddesc">Active recovery — light mobility and stretching, not a loaded training session.</div>
-          ${dayNotes.recovery?`<div class="dnote">${dayNotes.recovery}</div>`:""}
-          ${exTable(recoverySel, idx, false, kk('recovery'), recoveryPool)}
-        </div>
-        </div>
-      `;
+    function renderDeloadCardioNote(){
+      return `<div class="dnote" style="margin-top:6px;">HIIT/HAMR/sprint work paused this week — deload is for recovery, not intensity.</div>`;
     }
+    window.__renderRegularWeekFns[phaseKey] = () => renderWeekDays(phaseKey, renderCardioExtras);
+    window.__renderRegularWeekFns[deloadKey] = () => renderWeekDays(deloadKey, renderDeloadCardioNote);
 
     return `
     <div class="phase">
@@ -2437,9 +2425,9 @@ function buildDirective(params){
       </div>
       <div class="phase-body" id="phase-body-${instanceId}-phase${idx}">
         <h4 class="section-h" style="margin-top:0;">Regular Weeks</h4>
-        ${renderRegularWeek()}
+        ${renderWeekDays(phaseKey, renderCardioExtras)}
         <h4 class="section-h" style="margin-top:16px;border-top:2px dashed rgba(32,36,31,0.3);padding-top:14px;">Final Week of This Phase — Deload</h4>
-        ${renderDeloadWeek()}
+        ${renderWeekDays(deloadKey, renderDeloadCardioNote)}
       </div>
     </div>
   `;
@@ -2693,7 +2681,9 @@ function removeExerciseFromDay(dayKey, i){
   reRenderExTable(dayKey);
 }
 
-// ---- Custom day management (regular week only — deload never touches these) ----
+// ---- Custom day management — shared by both regular and deload weeks,
+// each under its own weekKey namespace (phaseKey for regular,
+// phaseKey+'-deload' for deload) ----
 function reRenderRegularWeek(phaseKey){
   const container = document.getElementById('days-'+phaseKey);
   const renderFn = window.__renderRegularWeekFns && window.__renderRegularWeekFns[phaseKey];
@@ -2731,7 +2721,7 @@ function deleteCustomDay(phaseKey, dayIdx){
   const wasCardioDay = day.isCardioDay;
   days.splice(dayIdx, 1);
   if(wasCardioDay){
-    alert('That was the designated Cardio day — HAMR, sprint pacing, Long Slow Run, and Gains Lab content is now unassigned and will not appear until you pick a new Cardio day (use "Make Cardio Day" on whichever day should carry it).');
+    alert('That was the designated Cardio day — any Cardio-specific content is now unassigned and will not appear until you pick a new Cardio day (use "Make Cardio Day" on whichever day should carry it).');
   }
   reRenderRegularWeek(phaseKey);
 }
@@ -2752,25 +2742,6 @@ function setCardioDay(phaseKey, dayIdx){
   days.forEach(d => d.isCardioDay = false);
   days[dayIdx].isCardioDay = true;
   reRenderRegularWeek(phaseKey);
-}
-
-// ---- Deload week day deletion (deload only — deliberately kept simple, no
-// state array behind it like the regular week's day system). Direct DOM
-// removal of the day's element, blocked at 1 remaining day. No add-back, no
-// rename, no cardio-day designation — deload otherwise stays the fixed
-// 5-category structure. ----
-function deleteDeloadDay(containerId, dayId){
-  const container = document.getElementById(containerId);
-  if(!container) return;
-  const remaining = container.querySelectorAll('.day').length;
-  if(remaining <= 1){
-    alert('At least one deload day must remain.');
-    return;
-  }
-  const dayEl = document.getElementById(dayId);
-  const label = dayEl ? dayEl.querySelector('.dname')?.textContent?.replace('✕ Delete Day','').trim() : 'this day';
-  if(!confirm(`Delete "${label}" from the deload week? This cannot be undone.`)) return;
-  if(dayEl) dayEl.remove();
 }
 
 // ---- Collect params from the main intake form ----
