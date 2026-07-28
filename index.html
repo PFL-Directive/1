@@ -314,7 +314,6 @@
     border:1px solid rgba(32,36,31,0.25);
     border-radius:3px;
     margin-bottom:14px;
-    overflow:hidden;
   }
   .phase-head{
     background:var(--paper-dark);
@@ -322,6 +321,7 @@
     display:flex;
     justify-content:space-between;
     align-items:baseline;
+    border-radius:2px 2px 0 0;
   }
   .phase-head .name{
     font-family:'IBM Plex Sans Condensed',sans-serif;
@@ -574,7 +574,7 @@
 <body>
 
 <div class="topbar">
-  <div class="brand"><b>Fitness Directive Builder</b> · PFL Programming Tool <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--ink-soft);border:1px solid var(--panel-line);border-radius:2px;padding:1px 5px;margin-left:6px;">v3.1</span></div>
+  <div class="brand"><b>Fitness Directive Builder</b> · PFL Programming Tool <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--ink-soft);border:1px solid var(--panel-line);border-radius:2px;padding:1px 5px;margin-left:6px;">v3.5</span></div>
   <div class="refs">REF: AFMAN36-2905 (24 Mar 2026) · Warfighter's Fitness Playbook 2.0 · UNOFFICIAL PLANNING AID</div>
 </div>
 
@@ -1827,10 +1827,16 @@ function buildDirective(params){
 
   // Rotate the selection window by phase so different weeks pull different exercises
   // from the same filtered library, instead of repeating the identical 3-5 every phase.
+  // Uses a multiplicative scatter (Knuth's hash constant) rather than a plain linear
+  // step — a linear "seed*2" step meant pool items past roughly position 2×(largest
+  // seed used anywhere in the app) could never surface via normal generation, no
+  // matter how many slots existed for them, once a pool grew past a few dozen items.
+  // This was found and fixed after mobility-library growth made it visible, but the
+  // underlying issue applied to every pool, in every mode, not just mobility.
   function selectFromPool(pool, phaseIdx, count){
     count = count || 5;
     if(pool.length <= count) return pool;
-    const start = (phaseIdx * 2) % pool.length;
+    const start = (phaseIdx * 2654435761) % pool.length;
     const sel = [];
     for(let i=0;i<count;i++){ sel.push(pool[(start+i) % pool.length]); }
     return sel;
@@ -1976,7 +1982,11 @@ function buildDirective(params){
     const scale = state.scale;
     const shownNames = shownList.map(e=>e.name);
     const rows = shownList.map((ex,i)=>{
-      const p = rx(ex.kind, phaseIdx);
+      // Manually-typed exercises carry their own sr/load directly (there's no
+      // library "kind" to look a prescription up by) — the PFL wrote both
+      // when adding it, same manual-responsibility model as Build Your Own's
+      // unfiltered picker.
+      const p = ex.custom ? { sr: ex.sr, load: ex.load } : rx(ex.kind, phaseIdx);
       const load = scale ? p.load + " — reduced volume (~70%)" : p.load;
       const rowId = `${dayKey}-${i}`;
       // Every option already shown elsewhere in this same day is excluded
@@ -1989,32 +1999,28 @@ function buildDirective(params){
       const swapCell = `<td class="swapcol no-print"><select class="swap-picker" onchange="pickExercise('${dayKey}',${i},this.value)">${options}</select></td>`;
       const removeDisabled = shownList.length<=1 ? 'disabled title="At least one exercise must remain"' : '';
       const removeCell = `<td class="swapcol no-print"><button type="button" class="swap-picker" style="cursor:pointer;" onclick="removeExerciseFromDay('${dayKey}',${i})" ${removeDisabled}>✕ Remove</button></td>`;
-      return `<tr><td class="exname" id="exname-${rowId}">${ex.name}<span class="focustag">${ex.focus||''}</span></td><td class="exsr" id="exsr-${rowId}">${p.sr}</td><td class="exload" id="exload-${rowId}">${load}</td>${swapCell}${removeCell}</tr>`;
+      const focusTag = ex.custom ? "Custom" : (ex.focus||'');
+      // Custom exercises are genuinely user-typed (via prompt()), unlike
+      // fixed library names — escape name/sr/load before inserting into the
+      // template, or a typed name containing HTML/script becomes a live
+      // injection in this printable, shareable document.
+      const exName = ex.custom ? escapeHtml(ex.name) : ex.name;
+      const exSr = ex.custom ? escapeHtml(p.sr) : p.sr;
+      const exLoad = ex.custom ? escapeHtml(load) : load;
+      return `<tr><td class="exname" id="exname-${rowId}">${exName}<span class="focustag">${focusTag}</span></td><td class="exsr" id="exsr-${rowId}">${exSr}</td><td class="exload" id="exload-${rowId}">${exLoad}</td>${swapCell}${removeCell}</tr>`;
     }).join("");
     const addOptions = candidatePool.filter(e=>!shownNames.includes(e.name));
-    const addControl = addOptions.length > 0 ? `
-      <tr class="no-print"><td colspan="5" style="padding:8px 4px;">
+    const libraryPicker = addOptions.length > 0 ? `
         <select id="addpick-${dayKey}" class="swap-picker" style="max-width:220px;">
           ${groupedOptionsHTML(addOptions, null)}
         </select>
-        <button type="button" class="swap-picker" style="cursor:pointer;" onclick="addExerciseToDay('${dayKey}')">+ Add Exercise</button>
-      </td></tr>` : '';
+        <button type="button" class="swap-picker" style="cursor:pointer;" onclick="addExerciseToDay('${dayKey}')">+ Add Exercise</button>` : '';
+    const addControl = `
+      <tr class="no-print"><td colspan="5" style="padding:8px 4px;">
+        ${libraryPicker}
+        <button type="button" class="swap-picker" style="cursor:pointer;" onclick="addCustomExercise('${dayKey}')">+ Custom Exercise</button>
+      </td></tr>`;
     return `<thead><tr><th>Exercise</th><th>Sets x Reps</th><th>Recommended Load</th><th class="swapcol no-print">Choose Exercise</th><th class="swapcol no-print"></th></tr></thead><tbody>${rows}${addControl}</tbody>`;
-  }
-
-  function exTable(shownList, phaseIdx, scale, dayKey, fullPool){
-    const candidatePool = fullPool || shownList;
-    if(dayKey){
-      window.__swap = window.__swap || {};
-      window.__swap[dayKey] = { pool: candidatePool.slice(), shown: shownList.slice(), phaseIdx: phaseIdx, scale: !!scale };
-      return `<table class="exlist" id="table-${dayKey}">${buildExTableInner(dayKey)}</table>`;
-    }
-    const rows = shownList.map((ex)=>{
-      const p = rx(ex.kind, phaseIdx);
-      const load = scale ? p.load + " — reduced volume (~70%)" : p.load;
-      return `<tr><td class="exname">${ex.name}<span class="focustag">${ex.focus||''}</span></td><td class="exsr">${p.sr}</td><td class="exload">${load}</td></tr>`;
-    }).join("");
-    return `<table class="exlist"><thead><tr><th>Exercise</th><th>Sets x Reps</th><th>Recommended Load</th></tr></thead><tbody>${rows}</tbody></table>`;
   }
 
   const dayNotes = {
@@ -2254,18 +2260,21 @@ function buildDirective(params){
     // category either: every session in its Bodyweight/Metabolic Interval/
     // Hybrid templates is tagged by focus area (LE/UE/Core) and mixed within
     // the session. This mirrors that — each full-body day draws a fixed split
-    // (2 legs, 1 upper push, 1 upper pull, 2 core) from the same
+    // (2 legs, 1 upper push, 1 upper pull, 2 core, 1 mobility) from the same
     // restriction-filtered pools used everywhere else, so a restricted member
     // sees exactly the same universe of safe exercises, just distributed
-    // across days differently instead of bucketed into one.
+    // across days differently instead of bucketed into one. The mobility slot
+    // matches the Playbook's own "Workout Components" model — every session
+    // includes a mobility/flexibility element, not just a dedicated day.
     function buildFullBodyDaySel(seed){
       let legsSel = selectFromPool(legsOnlyPool, seed, 2);
       let armsSel = selectFromPool(armsChestPool, seed, 1);
       let shouldersSel = selectFromPool(shouldersBackPool, seed, 1);
       let coreSel = selectFromPool(corePool, seed, 2);
+      let mobilitySel = selectFromPool(recoveryPool, seed, 1);
       if(strengthModality) armsSel = prioritize(armsSel, armsChestPool, e=>e.name.includes("Hand Release"));
       if(coreModality) coreSel = prioritize(coreSel, corePool, e=>e.name.includes("Cross-Legged Reverse Crunch"));
-      return legsSel.concat(armsSel, shouldersSel, coreSel);
+      return legsSel.concat(armsSel, shouldersSel, coreSel, mobilitySel);
     }
     const k = (d)=>`${instanceId}-p${idx}-${d}`;
     const phaseKey = `${instanceId}-p${idx}`;
@@ -2348,7 +2357,14 @@ function buildDirective(params){
         });
         window.__customDays[weekKey] = fbDays;
       } else {
-        window.__swap[kw('cardio')] = { pool: openPool.slice(), shown: cardioSel.slice(), phaseIdx: idx, scale: scale };
+        // Every category day here (except Recovery, which is already
+        // entirely mobility content) gets one extra mobility exercise added
+        // to its table — matching the Playbook's "Workout Components" model
+        // where every session includes a mobility/flexibility element, not
+        // just a dedicated day. Each day uses a different mobilitySeed
+        // offset so they don't all show the identical single pick.
+        const mobilityFor = (offset) => selectFromPool(recoveryPool, idx*6 + offset, 1);
+        window.__swap[kw('cardio')] = { pool: openPool.slice(), shown: cardioSel.slice().concat(mobilityFor(0)), phaseIdx: idx, scale: scale };
         window.__swap[kw('recovery')] = { pool: openPool.slice(), shown: recoverySel.slice(), phaseIdx: idx, scale: scale };
         // If a member is fully Component-Exempt from a domain, its category
         // pool now correctly comes back empty (see pickPool fixes above) — that
@@ -2357,28 +2373,30 @@ function buildDirective(params){
         // pool instead. A PFL can still manually Add Day to bring a specific
         // category back at any time, and can Delete Day if they'd rather not
         // have the substitute at all — neither is auto-decided here.
-        function midWeekSlot(pool, sel, title, key){
+        function midWeekSlot(pool, sel, title, key, mobilityOffset){
           if(pool.length > 0){
-            window.__swap[kw(key)] = { pool: openPool.slice(), shown: sel.slice(), phaseIdx: idx, scale: scale };
+            window.__swap[kw(key)] = { pool: openPool.slice(), shown: sel.slice().concat(mobilityFor(mobilityOffset)), phaseIdx: idx, scale: scale };
             return { dayKey: kw(key), title: title+suf, isCardioDay: false };
           }
           const subKey = key+'_sub';
           const subSel = selectFromPool(openPool, idx*3 + key.length, 5);
-          window.__swap[kw(subKey)] = { pool: openPool.slice(), shown: subSel, phaseIdx: idx, scale: scale };
+          window.__swap[kw(subKey)] = { pool: openPool.slice(), shown: subSel.concat(mobilityFor(mobilityOffset)), phaseIdx: idx, scale: scale };
           return { dayKey: kw(subKey), title: "General Conditioning (Substituted)"+suf, isCardioDay: false };
         }
         const legCoreTitle = R.core ? "Leg Training" : (R.lowerFull ? "Core Training" : "Leg & Core");
         // 6th day: no natural 6th body-part category exists in the fixed
         // Cardio/Arms & Chest/Shoulders & Back/Leg & Core/Recovery set, so it
         // reuses the same balanced legs/upper-push/upper-pull/core mix as
-        // Full-Body mode rather than force-splitting an existing category.
+        // Full-Body mode rather than force-splitting an existing category —
+        // it already gets a mobility slot too, since buildFullBodyDaySel
+        // includes one now.
         const day6Sel = buildFullBodyDaySel(idx*6 + 5);
         window.__swap[kw('additional')] = { pool: openPool.slice(), shown: day6Sel, phaseIdx: idx, scale: scale };
         window.__customDays[weekKey] = [
           ...(noCardioDay ? [] : [{ dayKey: kw('cardio'), title: dayTitles.cardio+suf, isCardioDay: true }]),
-          midWeekSlot(armsChestPool, armsChestSel, "Arms & Chest", 'armschest'),
-          midWeekSlot(shouldersBackPool, shouldersBackSel, "Shoulders & Back", 'shouldersback'),
-          midWeekSlot(legCorePool, legCoreSel, legCoreTitle, 'legcore'),
+          midWeekSlot(armsChestPool, armsChestSel, "Arms & Chest", 'armschest', 1),
+          midWeekSlot(shouldersBackPool, shouldersBackSel, "Shoulders & Back", 'shouldersback', 2),
+          midWeekSlot(legCorePool, legCoreSel, legCoreTitle, 'legcore', 3),
           { dayKey: kw('recovery'), title: "Recovery"+suf, isCardioDay: false },
           { dayKey: kw('additional'), title: "Additional Conditioning"+suf, isCardioDay: false },
         ];
@@ -2708,6 +2726,22 @@ function removeExerciseFromDay(dayKey, i){
   if(!state) return;
   if(state.shown.length <= 1) return; // always leave at least one exercise for the day
   state.shown.splice(i, 1);
+  reRenderExTable(dayKey);
+}
+
+// Manually-typed exercise — no library "kind" to look an RX prescription up
+// by, so the PFL supplies sets x reps and load directly, same manual-
+// responsibility model as Build Your Own's unfiltered picker. Available on
+// every day, in every mode, since it's a general capability, not scoped to
+// any one Day Structure.
+function addCustomExercise(dayKey){
+  const state = window.__swap && window.__swap[dayKey];
+  if(!state) return;
+  const name = prompt('Exercise name:');
+  if(!name || !name.trim()) return;
+  const sr = prompt('Sets x Reps (leave blank if not specified yet):', '') || 'PFL to specify';
+  const load = prompt('Recommended Load (leave blank if not specified yet):', '') || 'PFL to specify';
+  state.shown.push({ name: name.trim(), custom: true, sr: sr.trim() || 'PFL to specify', load: load.trim() || 'PFL to specify' });
   reRenderExTable(dayKey);
 }
 
