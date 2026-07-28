@@ -574,7 +574,7 @@
 <body>
 
 <div class="topbar">
-  <div class="brand"><b>Fitness Directive Builder</b> · PFL Programming Tool <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--ink-soft);border:1px solid var(--panel-line);border-radius:2px;padding:1px 5px;margin-left:6px;">v3.0</span></div>
+  <div class="brand"><b>Fitness Directive Builder</b> · PFL Programming Tool <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--ink-soft);border:1px solid var(--panel-line);border-radius:2px;padding:1px 5px;margin-left:6px;">v3.1</span></div>
   <div class="refs">REF: AFMAN36-2905 (24 Mar 2026) · Warfighter's Fitness Playbook 2.0 · UNOFFICIAL PLANNING AID</div>
 </div>
 
@@ -724,11 +724,12 @@
       <select id="day_structure">
         <option value="split">Split by Category (Arms &amp; Chest / Shoulders &amp; Back / Leg &amp; Core)</option>
         <option value="fullbody">Full-Body Mixed — Experimental (Playbook Appendix A2 style)</option>
+        <option value="buildown">Build Your Own Plan</option>
       </select>
-      <div class="sub" style="margin-top:4px;">Full-Body Mixed drops the body-part day labels across all 6 days — each pulls a balanced legs/upper-push/upper-pull/core mix from the same restriction-filtered pools instead. Cardio-specific content (HAMR/sprint file/Gains Lab) still attaches to whichever day is designated Cardio. Deload week is unaffected by this setting.</div>
+      <div class="sub" style="margin-top:4px;">Full-Body Mixed drops the body-part day labels across all 6 days — each pulls a balanced legs/upper-push/upper-pull/core mix from the same restriction-filtered pools instead. Cardio-specific content (HAMR/sprint file/Gains Lab) still attaches to whichever day is designated Cardio. Build Your Own Plan starts both weeks completely blank (one empty day each) — the PFL adds every day and exercise by hand. Its picker pulls from the <b>entire exercise library, unfiltered by restrictions</b> (equipment availability still applies) — the PFL is fully responsible for exercise selection in this mode, the tool's usual restriction-safety net does not apply. Deload week follows whichever mode is selected the same as the regular week.</div>
       <div class="chk" style="margin-top:8px;">
         <input type="checkbox" id="no_cardio_day">
-        <label for="no_cardio_day"><span class="lbl">Remove Cardio Day</span><span class="desc">Split mode: drops the Cardio day entirely (5 days instead of 6). Full-Body Mixed: keeps all 6 days, but none carries HAMR/sprint-file/Gains Lab content. A PFL can still manually Add Day or use "Make Cardio Day" afterward to bring it back.</span></label>
+        <label for="no_cardio_day"><span class="lbl">Remove Cardio Day</span><span class="desc">Split mode: drops the Cardio day entirely (5 days instead of 6). Full-Body Mixed: keeps all 6 days, but none carries HAMR/sprint-file/Gains Lab content. Build Your Own Plan: has no effect — there's no auto-generated Cardio day to remove. A PFL can still manually Add Day or use "Make Cardio Day" afterward to bring it back.</span></label>
       </div>
     </div>
 
@@ -1238,7 +1239,7 @@ function buildDirective(params){
   const timeline = params.timeline||8;
   const objective = params.objective;
   const ability = params.ability||2;
-  const dayStructure = params.dayStructure === "fullbody" ? "fullbody" : "split";
+  const dayStructure = ["fullbody","buildown"].includes(params.dayStructure) ? params.dayStructure : "split";
   const noCardioDay = !!params.noCardioDay;
   const notes = escapeHtml(params.notesRaw||"");
   const expiryRaw = params.expiryRaw||"";
@@ -1919,6 +1920,16 @@ function buildDirective(params){
       });
       return combined;
     }
+    if(kind==="unfiltered"){
+      // Build Your Own Plan mode only. Deliberately skips restriction-based
+      // avoids filtering entirely — a PFL using this mode has full manual
+      // discretion over exercise selection, and the tool's usual
+      // restriction-safety net does not apply here by design. Equipment
+      // availability still applies, since that's a physical constraint, not
+      // a safety one, and wasn't part of what was asked to change.
+      const equipFiltered = MASTER_LIBRARY.filter(equipmentAllowed);
+      return equipFiltered.length >= 3 ? equipFiltered : MASTER_LIBRARY;
+    }
   }
 
   // Builds <option>/<optgroup> HTML for a picker dropdown. Groups by body
@@ -2258,10 +2269,12 @@ function buildDirective(params){
     }
     const k = (d)=>`${instanceId}-p${idx}-${d}`;
     const phaseKey = `${instanceId}-p${idx}`;
-    // Fully open pool for the regular week's custom day-building (deload keeps
-    // its own narrow, category-scoped pools, unchanged) — computed once per
-    // phase since it doesn't vary by day, only by the member's restrictions.
-    const openPool = pickPool("all");
+    // Open pool for custom day-building, shared by regular and deload weeks
+    // alike (both use the same day system as of v3.0) — computed once per
+    // phase since it doesn't vary by day. Build Your Own Plan swaps this to
+    // the entire unfiltered library (see pickPool("unfiltered")); every
+    // other mode uses the usual restriction-filtered combined pool.
+    const openPool = dayStructure === "buildown" ? pickPool("unfiltered") : pickPool("all");
     window.__phaseIdxByKey[phaseKey] = idx;
     window.__openPoolByKey[phaseKey] = openPool;
 
@@ -2315,7 +2328,18 @@ function buildDirective(params){
       window.__phaseIdxByKey[weekKey] = idx;
       window.__openPoolByKey[weekKey] = openPool;
 
-      if(dayStructure === "fullbody"){
+      if(dayStructure === "buildown"){
+        // Starts completely blank — one empty day, no exercises pre-picked,
+        // no Cardio designation. The PFL builds everything by hand from
+        // here using Add Day / Add Exercise / Make Cardio Day, same as any
+        // other day in the tool, just starting from nothing instead of an
+        // auto-generated default. Regular and deload weeks each get their
+        // own independent blank starting day — deload does not inherit
+        // whatever the PFL builds in the regular week.
+        const dayKey = kw('day1');
+        window.__swap[dayKey] = { pool: openPool.slice(), shown: [], phaseIdx: idx, scale: scale };
+        window.__customDays[weekKey] = [{ dayKey: dayKey, title: `New Day${suf}`, isCardioDay: false }];
+      } else if(dayStructure === "fullbody"){
         const fbDays = [0,1,2,3,4,5].map(dayOffset=>{
           const dayKey = kw('fullbody'+dayOffset);
           const sel = buildFullBodyDaySel(idx*6 + dayOffset);
@@ -2509,10 +2533,16 @@ function buildDirective(params){
       ${dayStructure === "fullbody" ? `
       <div class="notes-box" style="border-left-color:var(--amber);">
         <b>Day Structure: Full-Body Mixed (Experimental)</b><br>
-        Every day pulls a balanced legs / upper-push / upper-pull / core mix from the same restriction-filtered library, following the focus-area tagging approach (LE/UE/Core) used in the Warfighter's Fitness Playbook 2.0 Adaptive Program (Appendix A2) rather than a fixed body-part split — no day is locked to a category, and Cardio/Recovery are no longer dedicated day types either. Cardio-specific content (HAMR, sprint file, Long Slow Run, Gains Lab) still attaches to whichever day is designated Cardio, defaulting to Day 1 — that's PFRA-test-specific supplementary content, not a body-part category. Deload week is unchanged by this setting.
+        Every day pulls a balanced legs / upper-push / upper-pull / core mix from the same restriction-filtered library, following the focus-area tagging approach (LE/UE/Core) used in the Warfighter's Fitness Playbook 2.0 Adaptive Program (Appendix A2) rather than a fixed body-part split — no day is locked to a category, and Cardio/Recovery are no longer dedicated day types either. Cardio-specific content (HAMR, sprint file, Long Slow Run, Gains Lab) still attaches to whichever day is designated Cardio, defaulting to Day 1 — that's PFRA-test-specific supplementary content, not a body-part category. Deload week uses this same structure.
       </div>` : ""}
 
-      ${noCardioDay ? `
+      ${dayStructure === "buildown" ? `
+      <div class="notes-box" style="border-left-color:var(--amber);">
+        <b>Day Structure: Build Your Own Plan</b><br>
+        Both the regular week and deload week below start as a single blank day — nothing was auto-generated. The PFL adds every day and exercise by hand using Add Day / Add Exercise / Make Cardio Day. The exercise picker in this mode pulls from the <b>entire exercise library, unfiltered by restrictions</b> (equipment availability still applies) — the tool's usual restriction-safety net does not apply here, and the PFL is fully responsible for exercise selection.
+      </div>` : ""}
+
+      ${(noCardioDay && dayStructure !== "buildown") ? `
       <div class="notes-box" style="border-left-color:var(--amber);">
         <b>Cardio Day Removed</b><br>
         ${dayStructure === "fullbody"
@@ -3390,7 +3420,7 @@ function normalizeMember(raw, i){
     timeline: [4,6,8,12].includes(parseInt(raw.timeline)) ? parseInt(raw.timeline) : 8,
     objective: ['general','afp','fip'].includes(raw.objective) ? raw.objective : 'general',
     ability: [1,2,3].includes(parseInt(raw.ability)) ? parseInt(raw.ability) : 2,
-    dayStructure: raw.dayStructure === 'fullbody' ? 'fullbody' : 'split',
+    dayStructure: ['fullbody','buildown'].includes(raw.dayStructure) ? raw.dayStructure : 'split',
     noCardioDay: !!raw.noCardioDay,
     notesRaw: typeof raw.notesRaw === 'string' ? raw.notesRaw.slice(0,500) : '',
     expiryRaw: typeof raw.expiryRaw === 'string' ? raw.expiryRaw : '',
