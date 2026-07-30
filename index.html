@@ -450,6 +450,7 @@
     margin-top:8px;
   }
   .notes-box ul{margin:6px 0 0;padding-left:18px;}
+  .print-only-block{display:none;}
 
   .footer-note{
     margin-top:30px;
@@ -543,6 +544,7 @@
 
   @media print{
     .no-print, .swap-picker, th.swapcol, td.swapcol{display:none !important;}
+    .print-only-block{display:block !important;}
     .day-title-print{display:inline !important;font-weight:700;}
     *{
       -webkit-print-color-adjust:exact !important;
@@ -574,7 +576,7 @@
 <body>
 
 <div class="topbar">
-  <div class="brand"><b>Fitness Directive Builder</b> · PFL Programming Tool <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--ink-soft);border:1px solid var(--panel-line);border-radius:2px;padding:1px 5px;margin-left:6px;">v3.5</span></div>
+  <div class="brand"><b>Fitness Directive Builder</b> · PFL Programming Tool <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--ink-soft);border:1px solid var(--panel-line);border-radius:2px;padding:1px 5px;margin-left:6px;">v4.1</span></div>
   <div class="refs">REF: AFMAN36-2905 (24 Mar 2026) · Warfighter's Fitness Playbook 2.0 · UNOFFICIAL PLANNING AID</div>
 </div>
 
@@ -734,43 +736,63 @@
     </div>
 
     <fieldset>
-      <legend>Documented Restrictions</legend>
+      <legend>PFRA Hold</legend>
+      <div class="chk">
+        <input type="checkbox" id="pfra_hold">
+        <label for="pfra_hold"><span class="lbl">On PFRA Hold</span><span class="desc">Any documented waiver on the AF Form 469 results in PFRA Hold regardless of severity — check this whenever a waiver exists. Pregnancy is a separate, automatic Hold trigger below and doesn't need this checked too.</span></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Physical Conditioning Program — Restrictions</legend>
+      <div class="sub" style="margin-bottom:10px;">Mirrors the AF Form 469's Physical Conditioning Program section directly — what the member can and can't do in training, separate from PFRA Hold above. Leave unchecked for fully cleared.</div>
 
       <div class="restr-block">
-        <div class="restr-head">Cardiorespiratory</div>
-        <select id="cardio_type">
-          <option value="none">Not restricted — test normally</option>
-          <option value="modality">Exercise Modality Exemption (excused from 2.0-mi run, cleared for HAMR — no PFRA Hold)</option>
-          <option value="component">Component Exemption (excused from cardio entirely — PFRA Hold)</option>
-        </select>
+        <div class="restr-head">Upper Extremity</div>
+        <div class="chk">
+          <input type="checkbox" id="upper_low_restricted">
+          <label for="upper_low_restricted"><span class="lbl">Low Demand restricted</span></label>
+        </div>
+        <div class="chk">
+          <input type="checkbox" id="upper_high_restricted">
+          <label for="upper_high_restricted"><span class="lbl">High Demand restricted</span></label>
+        </div>
       </div>
 
       <div class="restr-block">
-        <div class="restr-head">Upper Extremity (Muscular Strength)</div>
-        <select id="strength_type">
-          <option value="none">Not restricted — test normally</option>
-          <option value="modality">Exercise Modality Exemption (excused from push-up, cleared for HRPU — no PFRA Hold)</option>
-          <option value="component">Component Exemption (excused from strength entirely — PFRA Hold)</option>
-        </select>
-      </div>
-
-      <div class="restr-block">
-        <div class="restr-head">Core Endurance</div>
-        <select id="core_type">
-          <option value="none">Not restricted — test normally</option>
-          <option value="modality">Exercise Modality Exemption (excused from sit-up, cleared for CLRC/Plank — no PFRA Hold)</option>
-          <option value="component">Component Exemption (excused from core entirely — PFRA Hold)</option>
-        </select>
+        <div class="restr-head">Core</div>
+        <div class="chk">
+          <input type="checkbox" id="core_low_restricted">
+          <label for="core_low_restricted"><span class="lbl">Low Demand restricted</span></label>
+        </div>
+        <div class="chk">
+          <input type="checkbox" id="core_high_restricted">
+          <label for="core_high_restricted"><span class="lbl">High Demand restricted</span></label>
+        </div>
       </div>
 
       <div class="restr-block">
         <div class="restr-head">Lower Extremity</div>
-        <div class="sub" style="margin-bottom:6px;">Not an official PFRA test component — does not affect PFRA Hold, only training programming below.</div>
-        <select id="lower_type">
-          <option value="none">Not restricted</option>
-          <option value="partial">Restricted — avoid loaded lower-body work and high-impact cardio</option>
-          <option value="full">Fully Restricted — avoid all lower-body-loading exercise, including leg-driven cardio and lower-body mobility work</option>
-        </select>
+        <div class="chk">
+          <input type="checkbox" id="lower_low_restricted">
+          <label for="lower_low_restricted"><span class="lbl">Low Demand restricted</span></label>
+        </div>
+        <div class="chk">
+          <input type="checkbox" id="lower_high_restricted">
+          <label for="lower_high_restricted"><span class="lbl">High Demand restricted</span></label>
+        </div>
+      </div>
+
+      <div class="restr-block">
+        <div class="restr-head">Cardiorespiratory</div>
+        <div class="chk">
+          <input type="checkbox" id="cardio_low_restricted">
+          <label for="cardio_low_restricted"><span class="lbl">Low Impact restricted</span></label>
+        </div>
+        <div class="chk">
+          <input type="checkbox" id="cardio_high_restricted">
+          <label for="cardio_high_restricted"><span class="lbl">High Impact restricted</span></label>
+        </div>
       </div>
     </fieldset>
 
@@ -1143,6 +1165,13 @@ function computeAmroFlag(holdStartRaw, onHold, isPregnant){
 
 // Builds a plain-language action checklist per member, citing the specific
 // AFMAN36-2905 paragraph behind each item.
+// Single source of truth for a stored roster member's PFRA Hold status —
+// the explicit PFRA Hold checkbox, plus pregnancy as its own automatic
+// trigger (para 4.1.4), matching buildDirective's onPfraHold logic exactly.
+function memberOnHold(m){
+  return !!m.pfraHold || !!m.preg;
+}
+
 function buildChecklist(m){
   const items = [];
   if(m.preg){
@@ -1152,21 +1181,15 @@ function buildChecklist(m){
     items.push({t:"Post-pregnancy PFRA due 13th month after delivery (pregnancy ≥20 weeks) — confirm delivery date when known", c:"para 4.1.4"});
     return items;
   }
-  const anyComponent = m.cardioType==='component' || m.strengthType==='component' || m.coreType==='component' || m.standing;
-  const anyModality = m.cardioType==='modality' || m.strengthType==='modality' || m.coreType==='modality';
-  if(anyComponent){
-    items.push({t:"Confirm AF Form 469 lists the component exemption(s) and expiration date", c:"para 4.1.8.1"});
+  const onHold = memberOnHold(m);
+  if(onHold){
+    items.push({t:"Confirm AF Form 469 lists the restriction(s) and expiration date", c:"para 4.1.8.1"});
     items.push({t:"Place member on PFRA Hold — not authorized for official testing", c:"para 3.10.6 / 4.1.2"});
     items.push({t:"Enroll member in unit-led Adaptive Fitness Program for duration of profile", c:"para 4.1.2"});
     items.push({t:"Confirm WHtR still required unless also exempt on AF Form 469", c:"para 4.1.1"});
     items.push({t:"Set next PFRA due date to the month after the Reconditioning Period ends", c:"para 3.10.9"});
   }
-  if(anyModality){
-    items.push({t:"Confirm AF Form 469 specifies the modality exemption and the cleared alternate exercise", c:"para 4.1.3"});
-    items.push({t:"No PFRA Hold required — member stays on the normal assessment cycle", c:"para 3.10.7"});
-    items.push({t:"Ensure member is assessed on the alternate exercise/modality at next PFRA", c:"para 3.10.7"});
-  }
-  const amro = computeAmroFlag(m.holdStartRaw, anyComponent, false);
+  const amro = computeAmroFlag(m.holdStartRaw, onHold, false);
   if(amro.flagged){
     items.push({t:`On PFRA Hold ${amro.days} days (≥1 year) — notify commander for AMRO Board referral`, c:"para 4.2 / 4.3"});
   }
@@ -1176,7 +1199,8 @@ function buildChecklist(m){
   }
   const mWaist = parseFloat(m.waist);
   const mHeight = clamp(parseInt(m.height)||68, 48, 84);
-  if(!m.preg && !isNaN(mWaist) && mWaist > 0 && (mWaist / mHeight) >= 0.55){
+  const mWhtr = (!isNaN(mWaist) && mWaist > 0) ? Math.floor((mWaist / mHeight) * 100 + 1e-9) / 100 : null;
+  if(!m.preg && mWhtr !== null && mWhtr >= 0.55){
     items.push({t:"WHtR ≥ 0.55 — schedule dietitian/nutritionist appointment and log their programming", c:"local tracking"});
   }
   if(items.length===0){
@@ -1243,9 +1267,6 @@ function buildDirective(params){
   const noCardioDay = !!params.noCardioDay;
   const notes = escapeHtml(params.notesRaw||"");
   const expiryRaw = params.expiryRaw||"";
-  const cardioType = params.cardioType||"none";
-  const strengthType = params.strengthType||"none";
-  const coreType = params.coreType||"none";
   const pfraFail = !!params.pfraFail;
   const waistRaw = params.waist;
   const whtrDateRaw = params.whtrDate;
@@ -1255,19 +1276,27 @@ function buildDirective(params){
   const pregStage = params.pregStage||"t1";
   const equip = params.equip||{};
 
-  const lowerType = params.lowerType||"none";
   const R = {
-    run: cardioType==="component",
-    upper: strengthType==="component",
-    core: coreType==="component",
-    lower: lowerType!=="none",
-    lowerFull: lowerType==="full",
+    pfraHold: !!params.pfraHold,
+    upperLow: !!params.upperLowRestricted,
+    upperHigh: !!params.upperHighRestricted,
+    coreLow: !!params.coreLowRestricted,
+    coreHigh: !!params.coreHighRestricted,
+    lowerLow: !!params.lowerLowRestricted,
+    lowerHigh: !!params.lowerHighRestricted,
+    cardioLow: !!params.cardioLowRestricted,
+    cardioHigh: !!params.cardioHighRestricted,
     preg: !!params.preg,
     standing: !!params.standing
   };
-  const cardioModality = cardioType==="modality";
-  const strengthModality = strengthType==="modality";
-  const coreModality = coreType==="modality";
+  // "Any restriction in this category" / "fully restricted (both levels)" —
+  // used in a few places below where the old model only needed one flag per
+  // category rather than two.
+  R.upper = R.upperLow || R.upperHigh;
+  R.core = R.coreLow || R.coreHigh;
+  R.lower = R.lowerLow || R.lowerHigh;
+  R.lowerFull = R.lowerLow && R.lowerHigh;
+  R.cardio = R.cardioLow || R.cardioHigh;
 
   const objLabel = {
     general:"General Conditioning / Maintenance",
@@ -1276,10 +1305,13 @@ function buildDirective(params){
   }[objective];
 
   // ---- PFRA Hold / Reconditioning Period (AFMAN36-2905, 24 Mar 2026, para 3.10.6 / 3.10.9 / 4.1.2) ----
-  // Component/composite medical exemptions place the member on PFRA Hold, not authorized to test.
-  // Exercise Modality Exemptions (para 3.10.7) do NOT trigger PFRA Hold — member stays Ready and
-  // tests the alternate exercise within the same component on the normal cycle.
-  const onPfraHold = R.run || R.upper || R.core || R.standing || R.preg;
+  // Any documented waiver results in PFRA Hold regardless of severity, so
+  // this is now a single explicit checkbox the PFL sets directly rather than
+  // something inferred from a Modality/Component exemption distinction (that
+  // distinction no longer exists in this tool). Pregnancy is a separate,
+  // regulatory Hold trigger on its own (composite exemption, para 4.1.4) —
+  // it doesn't require the PFL to also check the Hold box.
+  const onPfraHold = R.pfraHold || R.preg;
   const recondInfo = computeReconditioning(expiryRaw, onPfraHold);
   const reconditioningText = recondInfo.text;
 
@@ -1320,7 +1352,13 @@ function buildDirective(params){
   // would be both moot and potentially unwelcome.
   const waist = parseFloat(waistRaw);
   const hasWaist = !isNaN(waist) && waist > 0;
-  const whtr = hasWaist ? (waist / height) : null;
+  // AFMAN36-2905 specifies the WHtR result is truncated, not rounded (e.g. a
+  // true ratio of 0.516 reports as 0.51, not 0.52). Math.floor alone risks a
+  // false truncation when the true value should land exactly on a boundary
+  // but floating-point division represents it as just under (e.g. 0.55
+  // stored as 0.549999999999999) — the small epsilon guards against that.
+  const whtrRaw = hasWaist ? (waist / height) : null;
+  const whtr = whtrRaw !== null ? Math.floor(whtrRaw * 100 + 1e-9) / 100 : null;
   let whtrDueText = "";
   let whtrDaysSince = null;
   if(!R.preg){
@@ -1433,9 +1471,74 @@ function buildDirective(params){
     return RX[kind][p];
   }
 
+  // ---- Demand-level classification (AF Form 469 "Physical Conditioning
+  // Program" model) ----
+  // Replaces the old upper/lower/core "avoids" tags, which were binary
+  // (avoid entirely or not) and couldn't represent a member cleared for Low
+  // Demand work but not High Demand. Every strength/core/cardio kind maps to
+  // "low" or "high" here; mobility kinds are intentionally absent — mobility
+  // isn't one of the 4 categories on the form's Physical Conditioning
+  // Program section, so it isn't governed by Demand restrictions at all.
+  //
+  // Classification heuristic (documented, not clinical): bodyweight, light
+  // isolation, or machine-controlled/scalable movements are Low Demand;
+  // loaded, heavy-compound, or explosive/plyometric movements are High
+  // Demand. This is a defensible starting point based on general exercise
+  // science principles, but exercise-intensity classification is genuine
+  // domain expertise — a PFL/UFPM should review and adjust this table
+  // rather than treat it as clinically authoritative.
+  const KIND_DEMAND = {
+    // Strength — Upper (arms_chest / shoulders_back region)
+    bodyweight_upper:"low", isolation_light:"low", lat_pulldown:"low", scap:"low",
+    compound_upper_press:"high", dip:"high", inverted_row:"high", pull:"high", pullup:"high",
+    // Strength — Lower (legs region)
+    bodyweight_lower:"low", calf_raise_loaded:"low", glute_bridge:"low", leg_machine:"low",
+    mini_band_walk:"low", stability_ball_curl:"low",
+    barbell_compound:"high", compound_lower:"high", farmers_carry:"high", frog_jump:"high",
+    hinge_pattern:"high", hip_thrust:"high", kb_swing:"high", medball_clean_press:"high",
+    mountain_climbers:"high", sandbag_clean:"high", sled_work:"high", split_squat:"high",
+    step_up:"high", suitcase_carry:"high", thruster:"high", tire_flip:"high", wall_ball:"high",
+    // Core
+    anti_rotation_core:"low", breathing_core:"low", dynamic_core:"low", seated_march:"low", superman:"low",
+    ab_wheel:"high", alt_vup:"high", bear_plank_taps:"high", cable_crunch:"high", hollow_body:"high",
+    isometric_core:"high", leg_raise:"high", medball_throw:"high", russian_twist:"high",
+    toes_to_bar:"high", woodchopper:"high",
+    // Cardio — Impact level
+    arm_bike:"low", assault_bike_interval:"low", battle_ropes:"low", cardio_interval_bike:"low",
+    cardio_steady_lowimpact:"low", echo_bike_interval:"low", pool:"low", row_interval:"low",
+    skierg_interval:"low", stair_climber_steady:"low",
+    cardio_interval_run:"high", cardio_steady_run:"high", fartlek:"high", hill_sprint:"high",
+    jump_rope:"high", lsd_run:"high", run_in_place:"high", shuttle_run:"high",
+    side_hop:"high", sprint_starts:"high", stair_sprint:"high", suicide_run:"high",
+  };
+  // Which restriction category (upper/core/lower/cardio) an exercise falls
+  // under, derived from its existing category/region fields — mobility and
+  // cardio_preg return null (not governed by Demand restrictions).
+  function demandCategory(ex){
+    if(ex.category==="core"||ex.category==="core_safe") return "core";
+    if(ex.category==="cardio"||ex.category==="cardio_alt") return "cardio";
+    if(ex.category==="strength") return ex.region==="legs" ? "lower" : "upper";
+    return null;
+  }
+  // Excluded if the member's restriction for this exercise's category+demand
+  // combination is checked. Unmapped kinds default to "high" (the more
+  // cautious/restrictive default) as a safety net — every kind above is
+  // classified, so this shouldn't trigger in practice, but a newly-added
+  // exercise with a kind not yet added here should err toward being excluded
+  // rather than silently slipping through unclassified.
+  function demandRestricted(ex){
+    const cat = demandCategory(ex);
+    if(!cat) return false;
+    const level = KIND_DEMAND[ex.kind] || "high";
+    return level==="low" ? R[cat+"Low"] : R[cat+"High"];
+  }
+
   // ---- Master exercise library (Warfighter's Fitness Playbook 2.0, Appendix B) ----
   // Each entry: category (cardio/strength/core/mobility), focus tag per the Playbook's
   // LE/UE/Core convention, and "avoids" — restriction keys that exclude it from selection.
+  // NOTE: "upper"/"lower"/"core"/"run" avoids tags are no longer read (see
+  // KIND_DEMAND above, which replaced that binary model with Low/High Demand
+  // granularity) — "preg" and "standing" are still active.
   const MASTER_LIBRARY = [
     // Cardio — standard
     {name:"400m Interval Repeats", kind:"cardio_interval_run", focus:"LE", category:"cardio", avoids:["run","lower","preg"]},
@@ -1817,7 +1920,9 @@ function buildDirective(params){
 
   function libraryPool(categories){
     const base = MASTER_LIBRARY.filter(e =>
-      categories.includes(e.category) && !e.avoids.some(a => R[a])
+      categories.includes(e.category) &&
+      !e.avoids.some(a => (a==="preg"||a==="standing") && R[a]) &&
+      !demandRestricted(e)
     );
     const equipFiltered = base.filter(equipmentAllowed);
     // Graceful fallback: if the equipment filter leaves too few options, ignore it for this call
@@ -1846,62 +1951,49 @@ function buildDirective(params){
     if(kind==="cardio"){
       if(R.preg) return CARDIO_PREG;
       if(R.lowerFull){
-        // Fully restricted: even low-impact leg-driven cardio machines are out —
-        // only genuinely leg-free modalities remain.
+        // Fully restricted from lower-body work: even low-impact leg-driven
+        // cardio machines are out — only genuinely leg-free modalities remain.
         const legFree = ['arm_bike','pool','battle_ropes'];
         const pool = libraryPool(["cardio_alt"]).filter(e=>legFree.includes(e.kind));
         return pool.length>=3 ? pool : libraryPool(["cardio_alt"]);
       }
-      if(R.run || R.lower) return libraryPool(["cardio_alt"]);
-      if(cardioModality) return libraryPool(["cardio"]); // still running/shuttle-based — cleared for HAMR
+      // Demand filtering inside libraryPool() already excludes anything above
+      // whatever Cardio Impact level the member is cleared for.
       return libraryPool(["cardio","cardio_alt"]);
     }
     if(kind==="strength"){ return libraryPool(["strength"]); }
     if(kind==="arms_chest"){
-      // Component Exemption from Strength (R.upper) means excused from that
-      // PFRA component entirely — correctly yields no content here rather
-      // than falling back to the cross-region base pool, which would
-      // silently surface unrelated leg exercises under an "Arms & Chest"
-      // label. The day-construction step (not this function) decides what,
-      // if anything, replaces the day when this comes back empty.
-      if(R.upper) return [];
+      // No explicit "fully restricted" early-return needed here anymore —
+      // if Upper is fully restricted (both Low and High Demand), libraryPool's
+      // Demand filtering already returns an empty set on its own. The
+      // day-construction step decides what, if anything, replaces the day
+      // when this comes back empty.
       const base = libraryPool(["strength"]);
       const pool = base.filter(e=>e.region==="arms_chest");
       return pool.length>=3 ? pool : base.filter(e=>e.region!=="legs");
     }
     if(kind==="shoulders_back"){
-      if(R.upper) return [];
       const base = libraryPool(["strength"]);
       const pool = base.filter(e=>e.region==="shoulders_back");
       return pool.length>=3 ? pool : base.filter(e=>e.region!=="legs");
     }
     if(kind==="legcore"){
-      // Legs are governed independently by lowerType (not a PFRA component,
-      // so no Component Exemption applies to them) — only the core portion
-      // reacts to R.core. A Core component exemption correctly zeroes out
-      // core content here, while legs remain if not separately restricted.
+      // Legs and core are governed independently — legs by Lower Demand
+      // restrictions, core by Core Demand restrictions — both handled
+      // automatically inside libraryPool() now.
       const strengthBase = libraryPool(["strength"]);
       const legPool = strengthBase.filter(e=>e.region==="legs");
-      const corePoolPart = R.core ? [] : (R.standing ? libraryPool(["core_safe"]) : libraryPool(["core","core_safe"]));
+      const corePoolPart = R.standing ? libraryPool(["core_safe"]) : libraryPool(["core","core_safe"]);
       return legPool.concat(corePoolPart);
     }
     if(kind==="legs_only"){
       // Legs in isolation, no core mixed in — needed so full-body day-building
       // can draw legs and core as separately-sized slots instead of one
-      // pre-merged bucket. Restriction filtering already happened inside
-      // libraryPool() (avoids array), so no extra lowerFull handling needed
-      // here — a fully lower-restricted member correctly gets an empty pool,
-      // same as everywhere else in the tool; nothing backfills it.
+      // pre-merged bucket.
       const strengthBase = libraryPool(["strength"]);
       return strengthBase.filter(e=>e.region==="legs");
     }
     if(kind==="core"){
-      // Component Exemption (excused entirely, PFRA Hold) correctly yields no
-      // content — distinct from a Standing Restriction, which is a physical
-      // limitation, not an exemption, and still gets the core_safe alternate
-      // list so training continues. These two were previously conflated into
-      // the same "use core_safe" branch, which was wrong for the exemption case.
-      if(R.core) return [];
       return R.standing ? libraryPool(["core_safe"]) : libraryPool(["core","core_safe"]);
     }
     if(kind==="mobility"){
@@ -2025,20 +2117,22 @@ function buildDirective(params){
 
   const dayNotes = {
     cardio: R.preg ? "Follow OB/profile guidance exactly — this is general framing only, not a prescription." :
-            R.run ? "Impact-free training toward whatever cardio modality is authorized on the AF Form 469 (HAMR, or 2km walk only if specifically stated — the walk is not a default alternate)." :
-            cardioModality ? "Excused from the 2.0-mile run specifically, cleared for 20m HAMR — Exercise Modality Exemption, no PFRA Hold (para 3.10.7). Programming favors shuttle/interval work matching HAMR demands." :
+            R.cardioHigh ? "Impact-free training toward whatever cardio modality is authorized on the AF Form 469 — Low Impact cardio only." :
             R.lower ? "Impact-free modality selected to protect the restricted joint." : "",
     upperStrength: (R.upper && R.lower) ? "Both upper and lower body restricted — kept to seated, pain-free-range work only. Escalate to medical provider for a fuller program." :
-              R.upper ? "No push-up loading — coordinate progression with medical provider before reintroducing." :
-              strengthModality ? "Excused from the timed push-up specifically, cleared for 2-min HRPU — Exercise Modality Exemption, no PFRA Hold (para 3.10.7). Full upper-body programming continues; HRPU pattern is prioritized." :
+              (R.upperLow && R.upperHigh) ? "No upper-body loading at all — coordinate with medical provider before reintroducing." :
+              R.upperHigh ? "Low Demand upper-body work only — no loaded/compound pressing or pulling until profile clears." :
+              R.upperLow ? "Upper-body work restricted per profile — coordinate specifics with medical provider." :
               R.lower ? "No loaded squat/lunge patterns — upper-body focus to protect the restricted joint." : "",
-    legCore: (R.core||R.standing) ? "No sit-ups, crunches, or sustained plank until profile clears." :
-          coreModality ? "Excused from the timed sit-up specifically, cleared for CLRC or timed plank — Exercise Modality Exemption, no PFRA Hold (para 3.10.7). Full core programming continues; CLRC/plank pattern is prioritized." : "",
+    legCore: (R.coreLow && R.coreHigh) ? "No core work at all — coordinate with medical provider before reintroducing." :
+          R.coreHigh ? "Low Demand core work only — no weighted or dynamic core movements until profile clears." :
+          R.coreLow ? "Core work restricted per profile — coordinate specifics with medical provider." :
+          R.standing ? "No sustained plank — coordinate alternate core test options with medical provider." : "",
     recovery: R.lower ? "Keep load off the restricted joint — coordinate with any PT-prescribed corrective work." : ""
   };
 
   const dayTitles = {
-    cardio: R.preg ? "Cardio — Low Impact (OB-Cleared)" : cardioModality ? "Cardio — HAMR Preparation (Modality Exemption)" : (R.run || R.lower) ? "Cardio — Alternate Modality" : "Cardio — Run Development"
+    cardio: R.preg ? "Cardio — Low Impact (OB-Cleared)" : (R.cardio || R.lower) ? "Cardio — Alternate Modality" : "Cardio — Run Development"
   };
 
   const phases = [];
@@ -2049,14 +2143,6 @@ function buildDirective(params){
   } else {
     phases.push({name:"Phase 1 — Foundation", weeks: timeline>=4 ? "Weeks 1–2" : "Week 1"});
     phases.push({name:"Phase 2 — Build & Sustain", weeks: timeline>=4 ? `Weeks 3–${timeline}` : `Week ${timeline}`});
-  }
-
-  function prioritize(sel, pool, matchFn){
-    const found = pool.find(matchFn);
-    if(found && !sel.some(e=>e.name===found.name)){
-      return [found].concat(sel.slice(0, sel.length-1));
-    }
-    return sel;
   }
 
   // ---- Long Slow Run (Item 3d) — tied to Ability Level / PFRA score band ----
@@ -2251,9 +2337,6 @@ function buildDirective(params){
     let shouldersBackSel = selectFromPool(shouldersBackPool, idx, 5);
     let legCoreSel = selectFromPool(legCorePool, idx, 5);
     let recoverySel = selectFromPool(recoveryPool, idx, 5);
-    if(cardioModality) cardioSel = prioritize(cardioSel, cardioPool, e=>e.name.includes("HAMR")||e.name.includes("Shuttle")||e.name.includes("Ladder"));
-    if(strengthModality) armsChestSel = prioritize(armsChestSel, armsChestPool, e=>e.name.includes("Hand Release"));
-    if(coreModality) legCoreSel = prioritize(legCoreSel, legCorePool, e=>e.name.includes("Cross-Legged Reverse Crunch"));
 
     // ---- Full-body day builder (experimental — Playbook Appendix A2 style) ----
     // The Playbook's own Adaptive Program doesn't lock a day to a body-part
@@ -2272,8 +2355,6 @@ function buildDirective(params){
       let shouldersSel = selectFromPool(shouldersBackPool, seed, 1);
       let coreSel = selectFromPool(corePool, seed, 2);
       let mobilitySel = selectFromPool(recoveryPool, seed, 1);
-      if(strengthModality) armsSel = prioritize(armsSel, armsChestPool, e=>e.name.includes("Hand Release"));
-      if(coreModality) coreSel = prioritize(coreSel, corePool, e=>e.name.includes("Cross-Legged Reverse Crunch"));
       return legsSel.concat(armsSel, shouldersSel, coreSel, mobilitySel);
     }
     const k = (d)=>`${instanceId}-p${idx}-${d}`;
@@ -2293,18 +2374,18 @@ function buildDirective(params){
     // is no longer fixed to position 1.
     function renderCardioExtras(){
       return `
-          ${(cardioType==="none" && !R.preg) ? `
+          ${(!R.cardio && !R.preg) ? `
           <table class="exlist" style="margin-top:6px;">
             <tbody>${staticExRow(longSlowRunPrescription(idx, phases.length))}</tbody>
           </table>` : ""}
-          ${(!R.preg && (cardioType==="none" || cardioModality)) ? (() => {
+          ${(!R.preg && !(R.cardioLow && R.cardioHigh)) ? (() => {
             const h = hamrPrescription(idx);
             return `
           <div class="notes-box" style="margin-top:8px;border-left-color:var(--amber);">
             <b>${h.name}</b><br>${h.text}
           </div>`;
           })() : ""}
-          ${(cardioType==="none" && !R.preg) ? (() => {
+          ${(!R.cardio && !R.preg) ? (() => {
             const sd = computeSprintDay(idx, phases.length, sprintBaselineSec, sprintReassessSec);
             return `
           <div class="dnote" style="margin-top:8px;color:var(--ink);font-style:normal;">HIIT Run Day (1x/week) — Sprint File Workout ${sd.workoutNum} of 8${!sprintBaselineSec ? ' (enter a 2.0-mile PFRA time above for personalized paces — showing reference pacing until then)' : ''}</div>
@@ -2313,7 +2394,7 @@ function buildDirective(params){
             <tbody>${sd.rows.map(r=>staticExRow(r)).join("")}</tbody>
           </table>`;
           })() : ""}
-          ${((cardioType==="modality" || cardioType==="component") && !R.preg) ? (() => {
+          ${(R.cardio && !R.preg) ? (() => {
             const gl = GAINS_LAB_WEEKS[idx % GAINS_LAB_WEEKS.length];
             return `
           <div class="dnote" style="margin-top:8px;color:var(--ink);font-style:normal;">Alternate HIIT (1x/week, Gains Lab Week ${(idx % GAINS_LAB_WEEKS.length)+1}) — ${gl.category}</div>
@@ -2383,7 +2464,7 @@ function buildDirective(params){
           window.__swap[kw(subKey)] = { pool: openPool.slice(), shown: subSel.concat(mobilityFor(mobilityOffset)), phaseIdx: idx, scale: scale };
           return { dayKey: kw(subKey), title: "General Conditioning (Substituted)"+suf, isCardioDay: false };
         }
-        const legCoreTitle = R.core ? "Leg Training" : (R.lowerFull ? "Core Training" : "Leg & Core");
+        const legCoreTitle = corePool.length===0 ? "Leg Training" : (legsOnlyPool.length===0 ? "Core Training" : "Leg & Core");
         // 6th day: no natural 6th body-part category exists in the fixed
         // Cardio/Arms & Chest/Shoulders & Back/Leg & Core/Recovery set, so it
         // reuses the same balanced legs/upper-push/upper-pull/core mix as
@@ -2469,21 +2550,31 @@ function buildDirective(params){
         <h4 class="section-h" style="margin-top:0;">Regular Weeks</h4>
         ${renderWeekDays(phaseKey, renderCardioExtras)}
         <h4 class="section-h" style="margin-top:16px;border-top:2px dashed rgba(32,36,31,0.3);padding-top:14px;">Final Week of This Phase — Deload</h4>
-        ${renderWeekDays(deloadKey, renderDeloadCardioNote)}
+        <div class="no-print">${renderWeekDays(deloadKey, renderDeloadCardioNote)}</div>
+        <div class="print-only-block">
+          <div class="notes-box" style="margin-top:8px;">
+            Same days and exercises as the Regular Weeks above — all Sets x Reps reduced to approximately 70% of listed volume.${window.__customDays[deloadKey].some(d=>d.isCardioDay) ? ' HIIT/HAMR/sprint-specific work is paused this week; deload is for recovery, not intensity.' : ''}
+          </div>
+        </div>
       </div>
     </div>
   `;
   }).join("");
 
   const restrictionList = [];
-  if(cardioType==="modality") restrictionList.push("Cardio: Exercise Modality Exemption (excused from run, cleared HAMR)");
-  if(cardioType==="component") restrictionList.push("Cardio: Component Exemption (excused entirely)");
-  if(strengthType==="modality") restrictionList.push("Strength: Exercise Modality Exemption (excused from push-up, cleared HRPU)");
-  if(strengthType==="component") restrictionList.push("Strength: Component Exemption (excused entirely)");
-  if(coreType==="modality") restrictionList.push("Core: Exercise Modality Exemption (excused from sit-up, cleared CLRC/Plank)");
-  if(coreType==="component") restrictionList.push("Core: Component Exemption (excused entirely)");
-  if(R.lowerFull) restrictionList.push("Lower Extremity: Fully Restricted (avoid all lower-body loading)");
-  else if(R.lower) restrictionList.push("Lower Extremity: Restricted (avoid loaded lower-body work)");
+  if(R.pfraHold) restrictionList.push("PFRA Hold — documented waiver on file");
+  if(R.upperLow && R.upperHigh) restrictionList.push("Upper Extremity: Fully Restricted (no Low or High Demand exercise)");
+  else if(R.upperHigh) restrictionList.push("Upper Extremity: High Demand Restricted (Low Demand only)");
+  else if(R.upperLow) restrictionList.push("Upper Extremity: Low Demand Restricted");
+  if(R.coreLow && R.coreHigh) restrictionList.push("Core: Fully Restricted (no Low or High Demand exercise)");
+  else if(R.coreHigh) restrictionList.push("Core: High Demand Restricted (Low Demand only)");
+  else if(R.coreLow) restrictionList.push("Core: Low Demand Restricted");
+  if(R.lowerFull) restrictionList.push("Lower Extremity: Fully Restricted (no Low or High Demand exercise)");
+  else if(R.lowerHigh) restrictionList.push("Lower Extremity: High Demand Restricted (Low Demand only)");
+  else if(R.lowerLow) restrictionList.push("Lower Extremity: Low Demand Restricted");
+  if(R.cardioLow && R.cardioHigh) restrictionList.push("Cardiorespiratory: Fully Restricted (no Low or High Impact exercise)");
+  else if(R.cardioHigh) restrictionList.push("Cardiorespiratory: High Impact Restricted (Low Impact only)");
+  else if(R.cardioLow) restrictionList.push("Cardiorespiratory: Low Impact Restricted");
   if(R.preg) restrictionList.push("Pregnancy profile");
   if(R.standing) restrictionList.push("No prolonged standing / static hold");
 
@@ -2596,7 +2687,7 @@ function buildDirective(params){
       ${!R.preg ? `
       <div class="notes-box" style="border-left-color:${whtrDietaryTriggered ? 'var(--stamp-red)' : (whtrDueText ? 'var(--amber)' : 'var(--stamp-green)')};">
         <b>Body Composition (WHtR) Tracking</b><br>
-        ${hasWaist ? `Current WHtR: <b>${whtr.toFixed(2)}</b> (waist ${waist}in / height ${height}in)${whtrDaysSince!==null ? `, last checked ${whtrDaysSince} day(s) ago` : ''}.` : 'No waist measurement on file yet.'}
+        ${hasWaist ? `Current WHtR: <b>${whtr.toFixed(2)}</b> (truncated per AFMAN36-2905, not rounded) — waist ${waist}in / height ${height}in${whtrDaysSince!==null ? `, last checked ${whtrDaysSince} day(s) ago` : ''}.` : 'No waist measurement on file yet.'}
         ${whtrDueText ? `<br>${whtrDueText}` : ''}
         ${whtrDietaryTriggered ? `<br><b>WHtR ≥ 0.55 — dietary referral indicated.</b> Schedule the member with a dietitian/nutritionist.` : ''}
       </div>` : ""}
@@ -2862,10 +2953,15 @@ function collectParamsFromDOM(instanceId){
     notesRaw: document.getElementById('notes').value.trim(),
     expiryRaw: document.getElementById('expiry').value,
     holdStartRaw: document.getElementById('hold_start').value,
-    cardioType: document.getElementById('cardio_type').value,
-    strengthType: document.getElementById('strength_type').value,
-    coreType: document.getElementById('core_type').value,
-    lowerType: document.getElementById('lower_type').value,
+    pfraHold: document.getElementById('pfra_hold').checked,
+    upperLowRestricted: document.getElementById('upper_low_restricted').checked,
+    upperHighRestricted: document.getElementById('upper_high_restricted').checked,
+    coreLowRestricted: document.getElementById('core_low_restricted').checked,
+    coreHighRestricted: document.getElementById('core_high_restricted').checked,
+    lowerLowRestricted: document.getElementById('lower_low_restricted').checked,
+    lowerHighRestricted: document.getElementById('lower_high_restricted').checked,
+    cardioLowRestricted: document.getElementById('cardio_low_restricted').checked,
+    cardioHighRestricted: document.getElementById('cardio_high_restricted').checked,
     preg: document.getElementById('r_preg').checked,
     pregStage: document.getElementById('preg_stage').value,
     standing: document.getElementById('r_standing').checked,
@@ -2905,10 +3001,15 @@ function editMember(i){
   document.getElementById('notes').value = m.notesRaw || '';
   document.getElementById('expiry').value = m.expiryRaw || '';
   document.getElementById('hold_start').value = m.holdStartRaw || '';
-  document.getElementById('cardio_type').value = m.cardioType || 'none';
-  document.getElementById('strength_type').value = m.strengthType || 'none';
-  document.getElementById('core_type').value = m.coreType || 'none';
-  document.getElementById('lower_type').value = m.lowerType || 'none';
+  document.getElementById('pfra_hold').checked = !!m.pfraHold;
+  document.getElementById('upper_low_restricted').checked = !!m.upperLowRestricted;
+  document.getElementById('upper_high_restricted').checked = !!m.upperHighRestricted;
+  document.getElementById('core_low_restricted').checked = !!m.coreLowRestricted;
+  document.getElementById('core_high_restricted').checked = !!m.coreHighRestricted;
+  document.getElementById('lower_low_restricted').checked = !!m.lowerLowRestricted;
+  document.getElementById('lower_high_restricted').checked = !!m.lowerHighRestricted;
+  document.getElementById('cardio_low_restricted').checked = !!m.cardioLowRestricted;
+  document.getElementById('cardio_high_restricted').checked = !!m.cardioHighRestricted;
   document.getElementById('r_preg').checked = !!m.preg;
   document.getElementById('preg_stage').value = m.pregStage || 't1';
   document.getElementById('r_standing').checked = !!m.standing;
@@ -3010,18 +3111,27 @@ function simulateProgressLog(){
 function randomParams(instanceId){
   const gender = Math.random()<0.5 ? 'male' : 'female';
   const objectives = ['general','afp','fip'];
-  const cardioOpts = ['none','none','none','modality','component'];
-  const strengthOpts = ['none','none','none','modality','component'];
-  const coreOpts = ['none','none','none','modality','component'];
   const preg = gender==='female' && Math.random()<0.12;
   const equip = {};
   ["eq_barbell","eq_dumbbell","eq_kettlebell","eq_machine","eq_band","eq_medball","eq_sandbag","eq_sled","eq_cardio","eq_pool","eq_battleropes"].forEach(id=>{ equip[id]=true; });
-  const cardioType = preg ? 'none' : cardioOpts[randomInt(0,4)];
-  const strengthType = preg ? 'none' : strengthOpts[randomInt(0,4)];
-  const coreType = preg ? 'none' : coreOpts[randomInt(0,4)];
+  // Roughly matches the old distribution's overall restriction likelihood:
+  // 60% fully cleared, 25% High Demand only restricted, 15% fully restricted
+  // (both Low and High).
+  function randomDemandPair(){
+    const r = Math.random();
+    if(r < 0.6) return {low:false, high:false};
+    if(r < 0.85) return {low:false, high:true};
+    return {low:true, high:true};
+  }
+  const upperDemand = preg ? {low:false,high:false} : randomDemandPair();
+  const coreDemand = preg ? {low:false,high:false} : randomDemandPair();
+  const lowerDemand = preg ? {low:false,high:false} : randomDemandPair();
+  const cardioDemand = preg ? {low:false,high:false} : randomDemandPair();
   const standing = !preg && Math.random()<0.1;
   const pfraFail = Math.random()<0.15;
-  const onHold = preg || cardioType==='component' || strengthType==='component' || coreType==='component' || standing;
+  const anyDemandRestriction = upperDemand.low||upperDemand.high||coreDemand.low||coreDemand.high||lowerDemand.low||lowerDemand.high||cardioDemand.low||cardioDemand.high;
+  const pfraHold = !preg && anyDemandRestriction;
+  const onHold = preg || pfraHold || standing;
   // For on-hold synthetic members, back-fill plausible dates so the admin
   // tracker/AMRO demo has real variety — including some past the 1-year mark.
   const holdStartRaw = onHold ? randomDateOffset(10, 420) : "";
@@ -3045,10 +3155,15 @@ function randomParams(instanceId){
     notesRaw: "",
     expiryRaw: expiryRaw,
     holdStartRaw: holdStartRaw,
-    cardioType: cardioType,
-    strengthType: strengthType,
-    coreType: coreType,
-    lowerType: preg ? 'none' : (['none','none','none','partial','full'][randomInt(0,4)]),
+    pfraHold: pfraHold,
+    upperLowRestricted: upperDemand.low,
+    upperHighRestricted: upperDemand.high,
+    coreLowRestricted: coreDemand.low,
+    coreHighRestricted: coreDemand.high,
+    lowerLowRestricted: lowerDemand.low,
+    lowerHighRestricted: lowerDemand.high,
+    cardioLowRestricted: cardioDemand.low,
+    cardioHighRestricted: cardioDemand.high,
     preg: preg,
     pregStage: preg ? ['t1','t2','t3','pp1','pp2','pp3'][randomInt(0,5)] : 't1',
     standing: standing,
@@ -3056,7 +3171,7 @@ function randomParams(instanceId){
     waist: rWaist,
     whtrDate: rWhtrDate,
     dietitianNotes: "",
-    sprint2mile: (cardioType==="none" && !preg) ? `${randomInt(12,19)}:${String(randomInt(0,59)).padStart(2,'0')}` : "",
+    sprint2mile: (!cardioDemand.low && !cardioDemand.high && !preg) ? `${randomInt(12,19)}:${String(randomInt(0,59)).padStart(2,'0')}` : "",
     sprintReassess: "",
     equip: equip,
     assignedPflId: null,
@@ -3134,13 +3249,12 @@ function renderRoster(){
     return;
   }
   const rows = members.map((m,i)=>{
-    const R = { run: m.cardioType==='component', upper: m.strengthType==='component', core: m.coreType==='component', standing: m.standing, preg: m.preg };
-    const onHold = R.run || R.upper || R.core || R.standing || R.preg;
+    const onHold = memberOnHold(m);
     const restr = [];
-    if(m.cardioType!=='none') restr.push('Cardio:'+m.cardioType);
-    if(m.strengthType!=='none') restr.push('Strength:'+m.strengthType);
-    if(m.coreType!=='none') restr.push('Core:'+m.coreType);
-    if(m.lowerType && m.lowerType!=='none') restr.push('LE:'+m.lowerType);
+    if(m.upperLowRestricted||m.upperHighRestricted) restr.push('Upper:'+(m.upperLowRestricted&&m.upperHighRestricted?'Full':(m.upperHighRestricted?'High':'Low')));
+    if(m.coreLowRestricted||m.coreHighRestricted) restr.push('Core:'+(m.coreLowRestricted&&m.coreHighRestricted?'Full':(m.coreHighRestricted?'High':'Low')));
+    if(m.lowerLowRestricted||m.lowerHighRestricted) restr.push('Lower:'+(m.lowerLowRestricted&&m.lowerHighRestricted?'Full':(m.lowerHighRestricted?'High':'Low')));
+    if(m.cardioLowRestricted||m.cardioHighRestricted) restr.push('Cardio:'+(m.cardioLowRestricted&&m.cardioHighRestricted?'Full':(m.cardioHighRestricted?'High':'Low')));
     if(m.preg) restr.push('Pregnancy');
     if(m.standing) restr.push('Standing');
     m.instanceId = 'roster'+i;
@@ -3441,7 +3555,6 @@ function normalizeMember(raw, i){
   ["eq_barbell","eq_dumbbell","eq_kettlebell","eq_machine","eq_band","eq_medball","eq_sandbag","eq_sled","eq_cardio","eq_pool","eq_battleropes"].forEach(id=>{
     equip[id] = raw.equip && typeof raw.equip[id] !== 'undefined' ? !!raw.equip[id] : true;
   });
-  const validType = v => ['none','modality','component'].includes(v) ? v : 'none';
   return {
     instanceId: 'roster'+i,
     memberRank: typeof raw.memberRank === 'string' ? raw.memberRank.slice(0,10) : '',
@@ -3459,10 +3572,15 @@ function normalizeMember(raw, i){
     notesRaw: typeof raw.notesRaw === 'string' ? raw.notesRaw.slice(0,500) : '',
     expiryRaw: typeof raw.expiryRaw === 'string' ? raw.expiryRaw : '',
     holdStartRaw: typeof raw.holdStartRaw === 'string' ? raw.holdStartRaw : '',
-    cardioType: validType(raw.cardioType),
-    strengthType: validType(raw.strengthType),
-    coreType: validType(raw.coreType),
-    lowerType: ['none','partial','full'].includes(raw.lowerType) ? raw.lowerType : 'none',
+    pfraHold: !!raw.pfraHold,
+    upperLowRestricted: !!raw.upperLowRestricted,
+    upperHighRestricted: !!raw.upperHighRestricted,
+    coreLowRestricted: !!raw.coreLowRestricted,
+    coreHighRestricted: !!raw.coreHighRestricted,
+    lowerLowRestricted: !!raw.lowerLowRestricted,
+    lowerHighRestricted: !!raw.lowerHighRestricted,
+    cardioLowRestricted: !!raw.cardioLowRestricted,
+    cardioHighRestricted: !!raw.cardioHighRestricted,
     preg: !!raw.preg,
     pregStage: ['t1','t2','t3','pp1','pp2','pp3'].includes(raw.pregStage) ? raw.pregStage : 't1',
     standing: !!raw.standing,
@@ -3509,16 +3627,17 @@ function importRosterJSON(event){
 function exportRosterCSV(){
   const members = window.__roster || [];
   if(members.length===0){ return; }
-  const header = ["Member","Sex","Age","Ability","Status","Cardio","Strength","Core","Lower","Pregnancy","Standing","AF Form 469 Expiration","PFRA Hold Start","Next PFRA Due","Days on Hold","AMRO Flag"];
+  const header = ["Member","Sex","Age","Ability","Status","PFRA Hold","Upper Low Restricted","Upper High Restricted","Core Low Restricted","Core High Restricted","Lower Low Restricted","Lower High Restricted","Cardio Low Restricted","Cardio High Restricted","Pregnancy","Standing","AF Form 469 Expiration","PFRA Hold Start","Next PFRA Due","Days on Hold","AMRO Flag"];
   const rows = members.map((m,i)=>{
-    const R = { run: m.cardioType==='component', upper: m.strengthType==='component', core: m.coreType==='component', standing: m.standing, preg: m.preg };
-    const onHold = R.run || R.upper || R.core || R.standing || R.preg;
+    const onHold = memberOnHold(m);
     const recond = computeReconditioning(m.expiryRaw, onHold);
     const amro = computeAmroFlag(m.holdStartRaw, onHold, m.preg);
     const name = [m.memberRank, m.firstName, m.lastName].filter(Boolean).join(' ') || memberLabel(i, m);
     return [
-      name, m.gender==='male'?'M':'F', m.age, 'L'+m.ability, onHold?'HOLD':'READY',
-      m.cardioType, m.strengthType, m.coreType, m.lowerType||'none', m.preg?'Y':'N', m.standing?'Y':'N',
+      name, m.gender==='male'?'M':'F', m.age, 'L'+m.ability, onHold?'HOLD':'READY', m.pfraHold?'Y':'N',
+      m.upperLowRestricted?'Y':'N', m.upperHighRestricted?'Y':'N', m.coreLowRestricted?'Y':'N', m.coreHighRestricted?'Y':'N',
+      m.lowerLowRestricted?'Y':'N', m.lowerHighRestricted?'Y':'N', m.cardioLowRestricted?'Y':'N', m.cardioHighRestricted?'Y':'N',
+      m.preg?'Y':'N', m.standing?'Y':'N',
       m.expiryRaw||'', m.holdStartRaw||'', recond.dueDate ? recond.dueDate.toLocaleDateString('en-US',{year:'numeric',month:'short'}) : '',
       amro.days!==null ? amro.days : '', amro.exempt ? 'N/A' : (amro.flagged?'YES':'no')
     ].map(v => `"${String(v).replace(/"/g,'""')}"`).join(',');
@@ -3542,8 +3661,7 @@ function renderAdminTab(){
   const trackerRows = members.map((m,i)=>{
     if(pflFilter === 'unassigned' && m.assignedPflId) return '';
     if(pflFilter && pflFilter !== 'unassigned' && m.assignedPflId !== parseInt(pflFilter)) return '';
-    const R = { run: m.cardioType==='component', upper: m.strengthType==='component', core: m.coreType==='component', standing: m.standing, preg: m.preg };
-    const onHold = R.run || R.upper || R.core || R.standing || R.preg;
+    const onHold = memberOnHold(m);
     const recond = computeReconditioning(m.expiryRaw, onHold);
     const amro = computeAmroFlag(m.holdStartRaw, onHold, m.preg);
     const name = escapeHtml([m.memberRank, m.firstName, m.lastName].filter(Boolean).join(' ')) || memberLabel(i, m);
