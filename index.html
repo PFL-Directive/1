@@ -576,7 +576,7 @@
 <body>
 
 <div class="topbar">
-  <div class="brand"><b>Fitness Directive Builder</b> · PFL Programming Tool <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--ink-soft);border:1px solid var(--panel-line);border-radius:2px;padding:1px 5px;margin-left:6px;">v4.1</span></div>
+  <div class="brand"><b>Fitness Directive Builder</b> · PFL Programming Tool <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--ink-soft);border:1px solid var(--panel-line);border-radius:2px;padding:1px 5px;margin-left:6px;">v4.2</span></div>
   <div class="refs">REF: AFMAN36-2905 (24 Mar 2026) · Warfighter's Fitness Playbook 2.0 · UNOFFICIAL PLANNING AID</div>
 </div>
 
@@ -2359,14 +2359,22 @@ function buildDirective(params){
     }
     const k = (d)=>`${instanceId}-p${idx}-${d}`;
     const phaseKey = `${instanceId}-p${idx}`;
-    // Open pool for custom day-building, shared by regular and deload weeks
+    // Open pool for auto-SELECTED defaults, shared by regular and deload weeks
     // alike (both use the same day system as of v3.0) — computed once per
     // phase since it doesn't vary by day. Build Your Own Plan swaps this to
     // the entire unfiltered library (see pickPool("unfiltered")); every
-    // other mode uses the usual restriction-filtered combined pool.
+    // other mode uses the usual restriction-filtered combined pool — this
+    // keeps what the tool auto-picks by default restriction-safe.
     const openPool = dayStructure === "buildown" ? pickPool("unfiltered") : pickPool("all");
+    // The pick/swap/add-exercise dropdown, by contrast, always shows the
+    // entire library regardless of restrictions, in every mode — a PFL can
+    // manually pick anything, taking full responsibility for that specific
+    // choice, even though the tool's own auto-generated defaults stay
+    // restriction-aware. Equipment filtering still applies either way (a
+    // physical availability constraint, not a safety one).
+    const unfilteredPool = pickPool("unfiltered");
     window.__phaseIdxByKey[phaseKey] = idx;
-    window.__openPoolByKey[phaseKey] = openPool;
+    window.__openPoolByKey[phaseKey] = unfilteredPool;
 
     // Renders whichever day currently holds the Cardio designation's extra
     // content — HAMR, sprint-file HIIT, Long Slow Run, Gains Lab. Exposed
@@ -2416,7 +2424,7 @@ function buildDirective(params){
       const kw = (d)=>`${weekKey}-${d}`;
       const suf = labelSuffix ? ` ${labelSuffix}` : "";
       window.__phaseIdxByKey[weekKey] = idx;
-      window.__openPoolByKey[weekKey] = openPool;
+      window.__openPoolByKey[weekKey] = unfilteredPool;
 
       if(dayStructure === "buildown"){
         // Starts completely blank — one empty day, no exercises pre-picked,
@@ -2427,13 +2435,13 @@ function buildDirective(params){
         // own independent blank starting day — deload does not inherit
         // whatever the PFL builds in the regular week.
         const dayKey = kw('day1');
-        window.__swap[dayKey] = { pool: openPool.slice(), shown: [], phaseIdx: idx, scale: scale };
+        window.__swap[dayKey] = { pool: unfilteredPool.slice(), shown: [], phaseIdx: idx, scale: scale };
         window.__customDays[weekKey] = [{ dayKey: dayKey, title: `New Day${suf}`, isCardioDay: false }];
       } else if(dayStructure === "fullbody"){
         const fbDays = [0,1,2,3,4,5].map(dayOffset=>{
           const dayKey = kw('fullbody'+dayOffset);
           const sel = buildFullBodyDaySel(idx*6 + dayOffset);
-          window.__swap[dayKey] = { pool: openPool.slice(), shown: sel, phaseIdx: idx, scale: scale };
+          window.__swap[dayKey] = { pool: unfilteredPool.slice(), shown: sel, phaseIdx: idx, scale: scale };
           return { dayKey: dayKey, title: `Full Body — Day ${dayOffset+1}${suf}`, isCardioDay: !noCardioDay && dayOffset===0 };
         });
         window.__customDays[weekKey] = fbDays;
@@ -2445,8 +2453,8 @@ function buildDirective(params){
         // just a dedicated day. Each day uses a different mobilitySeed
         // offset so they don't all show the identical single pick.
         const mobilityFor = (offset) => selectFromPool(recoveryPool, idx*6 + offset, 1);
-        window.__swap[kw('cardio')] = { pool: openPool.slice(), shown: cardioSel.slice().concat(mobilityFor(0)), phaseIdx: idx, scale: scale };
-        window.__swap[kw('recovery')] = { pool: openPool.slice(), shown: recoverySel.slice(), phaseIdx: idx, scale: scale };
+        window.__swap[kw('cardio')] = { pool: unfilteredPool.slice(), shown: cardioSel.slice().concat(mobilityFor(0)), phaseIdx: idx, scale: scale };
+        window.__swap[kw('recovery')] = { pool: unfilteredPool.slice(), shown: recoverySel.slice(), phaseIdx: idx, scale: scale };
         // If a member is fully Component-Exempt from a domain, its category
         // pool now correctly comes back empty (see pickPool fixes above) — that
         // day shouldn't be force-populated or mislabeled with unrelated
@@ -2456,12 +2464,12 @@ function buildDirective(params){
         // have the substitute at all — neither is auto-decided here.
         function midWeekSlot(pool, sel, title, key, mobilityOffset){
           if(pool.length > 0){
-            window.__swap[kw(key)] = { pool: openPool.slice(), shown: sel.slice().concat(mobilityFor(mobilityOffset)), phaseIdx: idx, scale: scale };
+            window.__swap[kw(key)] = { pool: unfilteredPool.slice(), shown: sel.slice().concat(mobilityFor(mobilityOffset)), phaseIdx: idx, scale: scale };
             return { dayKey: kw(key), title: title+suf, isCardioDay: false };
           }
           const subKey = key+'_sub';
           const subSel = selectFromPool(openPool, idx*3 + key.length, 5);
-          window.__swap[kw(subKey)] = { pool: openPool.slice(), shown: subSel.concat(mobilityFor(mobilityOffset)), phaseIdx: idx, scale: scale };
+          window.__swap[kw(subKey)] = { pool: unfilteredPool.slice(), shown: subSel.concat(mobilityFor(mobilityOffset)), phaseIdx: idx, scale: scale };
           return { dayKey: kw(subKey), title: "General Conditioning (Substituted)"+suf, isCardioDay: false };
         }
         const legCoreTitle = corePool.length===0 ? "Leg Training" : (legsOnlyPool.length===0 ? "Core Training" : "Leg & Core");
@@ -2472,7 +2480,7 @@ function buildDirective(params){
         // it already gets a mobility slot too, since buildFullBodyDaySel
         // includes one now.
         const day6Sel = buildFullBodyDaySel(idx*6 + 5);
-        window.__swap[kw('additional')] = { pool: openPool.slice(), shown: day6Sel, phaseIdx: idx, scale: scale };
+        window.__swap[kw('additional')] = { pool: unfilteredPool.slice(), shown: day6Sel, phaseIdx: idx, scale: scale };
         window.__customDays[weekKey] = [
           ...(noCardioDay ? [] : [{ dayKey: kw('cardio'), title: dayTitles.cardio+suf, isCardioDay: true }]),
           midWeekSlot(armsChestPool, armsChestSel, "Arms & Chest", 'armschest', 1),
