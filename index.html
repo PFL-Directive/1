@@ -22,12 +22,28 @@
     --off-white:#EFEBE0;
   }
   *{box-sizing:border-box;}
+  html, body{max-width:100%; overflow-x:hidden;}
   body{
     margin:0;
     background:var(--charcoal);
     font-family:'IBM Plex Sans',sans-serif;
     color:var(--off-white);
     min-height:100vh;
+  }
+  :focus{outline:none;}
+  :focus-visible{
+    outline:2px solid var(--amber-bright);
+    outline-offset:2px;
+  }
+  .skip-link{
+    position:absolute;left:-999px;top:8px;z-index:20;
+    background:var(--amber);color:#1B1F26;padding:8px 12px;border-radius:2px;
+    font-family:'IBM Plex Sans Condensed',sans-serif;font-weight:700;
+  }
+  .skip-link:focus{left:8px;}
+  h1.sr-only, .sr-only{
+    position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
+    clip:rect(0,0,0,0);white-space:nowrap;border:0;
   }
   ::selection{background:var(--amber);color:#1B1F26;}
 
@@ -98,8 +114,10 @@
     margin-bottom:6px;
   }
   .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
-  select, input[type=number], input[type=text]{
+  select, input[type=number], input[type=text], input[type=date], textarea{
     width:100%;
+    min-width:0;
+    max-width:100%;
     background:var(--charcoal);
     border:1px solid var(--panel-line);
     color:var(--off-white);
@@ -108,10 +126,10 @@
     font-size:13.5px;
     border-radius:2px;
   }
-  select:focus, input:focus{
-    outline:none;
+  select:focus, input:focus, textarea:focus{
     border-color:var(--amber);
   }
+  .row2, .field, .intake, .layout, .doc-wrap, .paper, .eqgrid{min-width:0;}
   .day-title-input{
     color:var(--ink) !important;
     background:transparent !important;
@@ -190,7 +208,7 @@
     max-width:520px;
     margin:80px auto;
     text-align:center;
-    color:#6B7280;
+    color:#A7B0BC;
   }
   .empty-state .mark{
     font-family:'IBM Plex Mono',monospace;
@@ -322,7 +340,14 @@
     justify-content:space-between;
     align-items:baseline;
     border-radius:2px 2px 0 0;
+    width:100%;
+    border:none;
+    color:inherit;
+    font:inherit;
+    text-align:left;
+    cursor:pointer;
   }
+  button.phase-head{appearance:none;}
   .phase-head .name{
     font-family:'IBM Plex Sans Condensed',sans-serif;
     font-weight:700;
@@ -373,11 +398,11 @@
   .focustag{
     display:block;
     font-family:'IBM Plex Mono',monospace;
-    font-weight:500;
+    font-weight:600;
     font-size:9px;
     letter-spacing:0.05em;
     text-transform:uppercase;
-    color:var(--amber);
+    color:#6F3E07;
     margin-top:1px;
   }
   .exlist td.exsr{width:24%;color:var(--ink);}
@@ -465,10 +490,12 @@
   /* ---- Tab nav ---- */
   .tabbar{
     display:flex;
+    flex-wrap:wrap;
     gap:2px;
-    padding:0 28px;
+    padding:0 16px;
     background:var(--panel);
     border-bottom:1px solid var(--panel-line);
+    max-width:100%;
   }
   .tabbtn{
     background:transparent;
@@ -509,7 +536,7 @@
   }
   .gloss-cat:first-child{margin-top:0;}
   .flag-ok{color:var(--stamp-green);font-weight:700;}
-  .flag-warn{color:var(--amber);font-weight:700;}
+  .flag-warn{color:#6F3E07;font-weight:700;}
   .flag-overdue{color:var(--stamp-red);font-weight:700;}
   .checklist{list-style:none;margin:0;padding:0;}
   .checklist li{padding:5px 0;border-bottom:1px dotted rgba(32,36,31,0.15);}
@@ -551,11 +578,19 @@
       print-color-adjust:exact !important;
       color-adjust:exact !important;
     }
-    .intake, .topbar, .tabbar, .print-btn{display:none;}
+    .intake, .topbar, .tabbar, .print-btn, .intake-editbar, .skip-link{display:none !important;}
     .doc-wrap{padding:0;background:#fff;}
     .paper{box-shadow:none;max-width:100%;}
     body{background:#fff;}
     .stamp{transform:none;}
+    details.screen-note{display:block !important;}
+    details.screen-note > summary{display:none !important;}
+    details.screen-note > *:not(summary),
+    details.screen-note ul,
+    details.screen-note table,
+    details.screen-note .footer-note{display:block !important;}
+    details.screen-note{color:inherit;}
+    .print-expand-note{display:block !important;}
     /* .phase is now roughly double its old size (regular week + deload week) —
        forcing the whole thing to avoid a page break wastes large blank areas
        at the bottom of a page rather than helping. Keep the break rule at the
@@ -570,25 +605,142 @@
     .exlist td{padding:2px 5px 2px 0;}
     .no-print-toggle{cursor:default !important;}
     .no-print-toggle span[id^="phase-icon-"]{display:none !important;}
+    .layout{display:block;}
+  }
+
+  /* ---- Intake progressive disclosure ---- */
+  .intake-section{
+    border:1px solid var(--panel-line);
+    border-radius:2px;
+    margin:0 0 12px;
+    background:rgba(0,0,0,0.12);
+  }
+  .intake-section > summary{
+    cursor:pointer;
+    list-style:none;
+    padding:10px 12px;
+    font-family:'IBM Plex Sans Condensed',sans-serif;
+    font-weight:700;
+    font-size:13px;
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+    color:var(--off-white);
+  }
+  .intake-section > summary::-webkit-details-marker{display:none;}
+  .intake-section > summary::after{
+    content:"▾";
+    float:right;
+    color:var(--amber-bright);
+    font-family:'IBM Plex Mono',monospace;
+  }
+  .intake-section:not([open]) > summary::after{content:"▸";}
+  .intake-section .intake-section-body{padding:4px 12px 12px;}
+  .intake-summary-line{
+    display:block;
+    margin-top:4px;
+    font-family:'IBM Plex Sans',sans-serif;
+    font-weight:400;
+    font-size:11px;
+    letter-spacing:0;
+    text-transform:none;
+    color:#A7B0BC;
+  }
+  .intake-editbar{
+    display:none;
+    background:var(--panel);
+    border:1px solid var(--panel-line);
+    border-radius:2px;
+    padding:10px 12px;
+    margin-bottom:12px;
+  }
+  body.directive-generated .intake-editbar{display:block;}
+  body.directive-generated .intake-form-body{display:none;}
+  body.directive-generated.intake-expanded .intake-form-body{display:block;}
+  body.directive-generated:not(.intake-expanded) .intake > h2,
+  body.directive-generated:not(.intake-expanded) .intake > .sub,
+  body.directive-generated:not(.intake-expanded) .roster-section,
+  body.directive-generated:not(.intake-expanded) .disclaimer,
+  body.directive-generated:not(.intake-expanded) .genbtn,
+  body.directive-generated:not(.intake-expanded) #add-to-roster-btn,
+  body.directive-generated:not(.intake-expanded) #cancel-edit-btn{display:none;}
+  .intake-editbar .editbar-summary{
+    font-size:12px;line-height:1.45;color:#C5CDD8;margin-bottom:8px;
+  }
+  details.screen-note{
+    margin-top:8px;
+  }
+  details.screen-note > summary{
+    cursor:pointer;
+    font-family:'IBM Plex Sans Condensed',sans-serif;
+    font-weight:700;
+    font-size:12.5px;
+    color:var(--ink);
+  }
+  .sig-block{
+    margin:12px 0 18px;
+    display:flex;
+    flex-direction:column;
+    gap:16px;
+  }
+  .sig-line{
+    font-size:12px;
+    color:var(--ink);
+    line-height:1.55;
+  }
+  .sig-line .sig-role{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    letter-spacing:0.04em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+  }
+  .sig-line .sig-rule{
+    margin-top:18px;
+    border-bottom:1px solid var(--ink);
+    min-height:22px;
+  }
+  .table-scroll{width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+
+  @media (max-width:920px){
+    .topbar{padding:14px 16px;}
+    .intake{padding:18px 14px 40px;border-right:none;border-bottom:1px solid var(--panel-line);}
+    .doc-wrap{padding:20px 12px 48px;}
+    .paper{padding:22px 16px 28px;}
+    .glossary-wrap{padding:20px 12px;}
+    .profile-strip{flex-wrap:wrap;}
+    .profile-strip .cell{flex:1 1 30%;min-width:0;border-bottom:1px solid var(--ink);}
+    .row2{grid-template-columns:1fr;}
+    .exlist, .roster-table, .gloss-table{display:block;overflow-x:auto;}
+    .exlist td.exname, .gloss-table td.term, .gloss-table td.src{white-space:normal;}
+    .swap-picker{max-width:100%;}
+    .day-title-input{width:100% !important;}
+    .empty-state{margin:36px auto;}
+  }
+  @media (max-width:420px){
+    .tabbtn{padding:10px 10px;font-size:11.5px;}
+    .profile-strip .cell{flex:1 1 46%;}
   }
 </style>
 </head>
 <body>
+<a class="skip-link" href="#main-content">Skip to main content</a>
 
 <div class="topbar">
-  <div class="brand"><b>Fitness Directive Builder</b> · PFL Programming Tool <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:var(--ink-soft);border:1px solid var(--panel-line);border-radius:2px;padding:1px 5px;margin-left:6px;">v4.2</span></div>
+  <div class="brand"><b>Fitness Directive Builder</b> · PFL Programming Tool <span style="font-family:'IBM Plex Mono',monospace;font-size:10px;color:#A7B0BC;border:1px solid var(--panel-line);border-radius:2px;padding:1px 5px;margin-left:6px;">v4.3</span></div>
   <div class="refs">REF: AFMAN36-2905 (24 Mar 2026) · Warfighter's Fitness Playbook 2.0 · UNOFFICIAL PLANNING AID</div>
 </div>
+<h1 class="sr-only">Fitness Directive Builder — PFL Programming Tool</h1>
 
-<div class="tabbar">
-  <button type="button" class="tabbtn" id="tab-admin" onclick="showTab('admin')">Administrative</button>
-  <button type="button" class="tabbtn active" id="tab-builder" onclick="showTab('builder')">Directive Builder</button>
-  <button type="button" class="tabbtn" id="tab-runbuilder" onclick="showTab('runbuilder')">Run Builder</button>
-  <button type="button" class="tabbtn" id="tab-glossary" onclick="showTab('glossary')">Acronym Glossary</button>
-  <button type="button" class="tabbtn" id="tab-upload" onclick="showTab('upload')">Document Upload (Demo)</button>
+<div class="tabbar" role="tablist" aria-label="Tool sections">
+  <button type="button" class="tabbtn" id="tab-admin" role="tab" aria-selected="false" aria-controls="view-admin" tabindex="-1" onclick="showTab('admin')">Administrative</button>
+  <button type="button" class="tabbtn active" id="tab-builder" role="tab" aria-selected="true" aria-controls="view-builder" tabindex="0" onclick="showTab('builder')">Directive Builder</button>
+  <button type="button" class="tabbtn" id="tab-runbuilder" role="tab" aria-selected="false" aria-controls="view-runbuilder" tabindex="-1" onclick="showTab('runbuilder')">Run Builder</button>
+  <button type="button" class="tabbtn" id="tab-glossary" role="tab" aria-selected="false" aria-controls="view-glossary" tabindex="-1" onclick="showTab('glossary')">Glossary</button>
+  <button type="button" class="tabbtn" id="tab-upload" role="tab" aria-selected="false" aria-controls="view-upload" tabindex="-1" onclick="showTab('upload')">Document Upload (Demo)</button>
 </div>
 
-<div id="view-builder">
+<main id="main-content">
+<div id="view-builder" role="tabpanel" aria-labelledby="tab-builder">
 <div class="layout">
   <div class="intake">
     <h2>Member Profile Intake</h2>
@@ -596,6 +748,14 @@
 
     <form id="intakeForm" onsubmit="generate(); return false;">
     <div id="edit-mode-banner" style="display:none;background:rgba(200,121,31,0.12);border:1px solid var(--amber);border-radius:2px;padding:8px 10px;margin-bottom:12px;font-size:12px;"></div>
+    <div class="intake-editbar" id="intake-editbar">
+      <div class="editbar-summary" id="intake-editbar-summary">Directive generated from the current intake.</div>
+      <button type="button" class="roster-btn" onclick="expandIntakeForEdit()">Edit Inputs</button>
+    </div>
+    <div class="intake-form-body" id="intake-form-body">
+    <details class="intake-section" id="intake-member" open>
+      <summary>Member &amp; Program Info<span class="intake-summary-line" id="summary-member">Gender, ability, objective, and timeline</span></summary>
+      <div class="intake-section-body">
     <div class="field">
       <label for="m_rank">Rank (demo label only, optional)</label>
       <select id="m_rank">
@@ -728,13 +888,21 @@
         <option value="fullbody">Full-Body Mixed — Experimental (Playbook Appendix A2 style)</option>
         <option value="buildown">Build Your Own Plan</option>
       </select>
-      <div class="sub" style="margin-top:4px;">Full-Body Mixed drops the body-part day labels across all 6 days — each pulls a balanced legs/upper-push/upper-pull/core mix from the same restriction-filtered pools instead. Cardio-specific content (HAMR/sprint file/Gains Lab) still attaches to whichever day is designated Cardio. Build Your Own Plan starts both weeks completely blank (one empty day each) — the PFL adds every day and exercise by hand. Its picker pulls from the <b>entire exercise library, unfiltered by restrictions</b> (equipment availability still applies) — the PFL is fully responsible for exercise selection in this mode, the tool's usual restriction-safety net does not apply. Deload week follows whichever mode is selected the same as the regular week.</div>
+      <details class="screen-note" style="margin-top:6px;">
+        <summary>Day structure notes</summary>
+        <div class="sub" style="margin-top:4px;">Full-Body Mixed drops the body-part day labels across all 6 days — each pulls a balanced legs/upper-push/upper-pull/core mix from the same restriction-filtered pools instead. Cardio-specific content (HAMR/sprint file/Gains Lab) still attaches to whichever day is designated Cardio. Build Your Own Plan starts both weeks completely blank (one empty day each) — the PFL adds every day and exercise by hand. Its picker pulls from the <b>entire exercise library, unfiltered by restrictions</b> (equipment availability still applies) — the PFL is fully responsible for exercise selection in this mode, the tool's usual restriction-safety net does not apply. Deload week follows whichever mode is selected the same as the regular week.</div>
+      </details>
       <div class="chk" style="margin-top:8px;">
         <input type="checkbox" id="no_cardio_day">
         <label for="no_cardio_day"><span class="lbl">Remove Cardio Day</span><span class="desc">Split mode: drops the Cardio day entirely (5 days instead of 6). Full-Body Mixed: keeps all 6 days, but none carries HAMR/sprint-file/Gains Lab content. Build Your Own Plan: has no effect — there's no auto-generated Cardio day to remove. A PFL can still manually Add Day or use "Make Cardio Day" afterward to bring it back.</span></label>
       </div>
     </div>
+      </div>
+    </details>
 
+    <details class="intake-section" id="intake-restrictions" open>
+      <summary>AF Form 469 Restrictions<span class="intake-summary-line" id="summary-restrictions">Leave unchecked for fully cleared</span></summary>
+      <div class="intake-section-body">
     <fieldset>
       <legend>PFRA Hold</legend>
       <div class="chk">
@@ -797,7 +965,7 @@
     </fieldset>
 
     <fieldset>
-      <legend>Other Status</legend>
+      <legend>Other Exemptions</legend>
       <div class="chk">
         <input type="checkbox" id="r_preg">
         <label for="r_preg"><span class="lbl">Pregnancy profile</span><span class="desc">Prohibited from PFRA — composite exemption per para 4.1.4</span></label>
@@ -818,12 +986,21 @@
         <input type="checkbox" id="r_standing">
         <label for="r_standing"><span class="lbl">No prolonged standing / static hold</span><span class="desc">Timed forearm plank restricted, on top of any core status above</span></label>
       </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>PFRA Failure</legend>
       <div class="chk">
         <input type="checkbox" id="r_pfra_fail">
         <label for="r_pfra_fail"><span class="lbl">PFRA Failure — enroll in FRP</span><span class="desc">Independent of any medical exemption above; auto-enrolls in Fitness Reconditioning Program</span></label>
       </div>
     </fieldset>
+      </div>
+    </details>
 
+    <details class="intake-section" id="intake-optional">
+      <summary>Optional / Additional Details<span class="intake-summary-line" id="summary-optional">Equipment, dates, notes, and dietitian programming</span></summary>
+      <div class="intake-section-body">
     <fieldset>
       <legend>Equipment Available</legend>
       <div class="eqgrid">
@@ -862,6 +1039,9 @@
       <label for="dietitian_notes">Dietitian Programming (fill in after appointment, optional)</label>
       <textarea id="dietitian_notes" placeholder="Enter what the member receives from the dietitian/nutritionist here"></textarea>
     </div>
+      </div>
+    </details>
+    </div>
 
     <button type="submit" class="genbtn">Generate Fitness Directive</button>
     <button type="button" id="add-to-roster-btn" class="roster-btn" style="margin-top:8px;" onclick="addFormMemberToRoster()">Add This Profile to Roster (Demo)</button>
@@ -877,7 +1057,7 @@
         <div class="sub" style="margin-bottom:8px;">Save the current roster to a file, or load one back in — nothing here is stored automatically, so this is the only way to keep a roster between sessions.</div>
         <button type="button" class="roster-btn" onclick="exportRosterJSON()">Export Roster to File</button>
         <button type="button" class="roster-btn" style="margin-top:8px;" onclick="document.getElementById('roster-import-file').click()">Import Roster from File</button>
-        <input type="file" id="roster-import-file" accept=".json,application/json" style="display:none;" onchange="importRosterJSON(event)">
+        <input type="file" id="roster-import-file" accept=".json,application/json" style="display:none;" onchange="importRosterJSON(event)" aria-label="Import roster JSON file">
         <div id="roster-import-status" class="sub" style="margin-top:6px;"></div>
       </div>
     </div>
@@ -897,17 +1077,18 @@
 </div>
 </div>
 
-<div id="view-glossary" style="display:none;">
+<div id="view-glossary" role="tabpanel" aria-labelledby="tab-glossary" hidden style="display:none;">
   <div class="glossary-wrap">
     <div class="paper">
       <div class="doc-head">
-        <div><div class="title">Acronym Glossary</div></div>
+        <div><div class="title">Glossary</div></div>
         <div class="doc-id">REF AFMAN36-2905 / Playbook 2.0<br>47 TERMS, A-Z</div>
       </div>
       <div class="footer-note" style="margin-top:0;padding-top:0;border-top:none;">
         Every term below is used somewhere in this tool's output, sorted alphabetically. Terms sourced from AFMAN36-2905 or the Warfighter's Fitness Playbook 2.0 are marked accordingly; a few are general fitness-industry shorthand or specific to this tool.
       </div>
 
+      <div class="table-scroll">
       <table class="gloss-table">
         <thead><tr><th>Term</th><th>Meaning</th><th>Source</th></tr></thead>
         <tbody>
@@ -960,6 +1141,7 @@
           <tr><td class="term">WHtR</td><td>Waist-to-Height Ratio — the body composition measurement method (replaced BMI)</td><td class="src">AFMAN36-2905</td></tr>
         </tbody>
       </table>
+      </div>
 
       <div class="footer-note">
         This glossary reflects terms as used in this tool as of the "content last verified" date shown on generated directives. If AFMAN36-2905 or the Playbook revise their terminology, this list should be reviewed alongside the rest of the tool.
@@ -968,11 +1150,11 @@
   </div>
 </div>
 
-<div id="view-admin" style="display:none;">
+<div id="view-admin" role="tabpanel" aria-labelledby="tab-admin" hidden style="display:none;">
   <div class="glossary-wrap" id="admin-content"></div>
 </div>
 
-<div id="view-runbuilder" style="display:none;">
+<div id="view-runbuilder" role="tabpanel" aria-labelledby="tab-runbuilder" hidden style="display:none;">
   <div class="layout">
     <div class="intake">
       <h2>Run Builder</h2>
@@ -1044,7 +1226,7 @@
   </div>
 </div>
 
-<div id="view-upload" style="display:none;">
+<div id="view-upload" role="tabpanel" aria-labelledby="tab-upload" hidden style="display:none;">
   <div class="glossary-wrap">
     <div class="paper">
       <div class="doc-head">
@@ -1065,34 +1247,118 @@
       </div>
 
       <div id="upload_dropzone"
+           role="button"
+           tabindex="0"
+           aria-label="Demo file drop zone. Nothing is uploaded or stored."
            ondragover="event.preventDefault(); this.classList.add('dragover');"
            ondragleave="this.classList.remove('dragover');"
            ondrop="handleDemoFileDrop(event)"
+           onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault(); document.getElementById('upload_file_input').click();}"
            style="margin-top:14px;border:2px dashed var(--panel-line);border-radius:4px;padding:36px 20px;text-align:center;cursor:pointer;"
            onclick="document.getElementById('upload_file_input').click();">
         <div style="font-size:28px;color:var(--ink-soft);margin-bottom:8px;">⤒</div>
         <div style="font-size:13px;color:var(--ink-soft);">Drag and drop a file here, or click to choose one</div>
-        <input type="file" id="upload_file_input" style="display:none;" onchange="handleDemoFileSelect(event)">
+        <input type="file" id="upload_file_input" style="display:none;" onchange="handleDemoFileSelect(event)" aria-label="Choose a demo document file">
       </div>
 
       <div id="upload_ack" style="margin-top:10px;"></div>
     </div>
   </div>
 </div>
+</main>
 
 <script>
 function showTab(tab){
-  document.getElementById('view-builder').style.display = tab==='builder' ? '' : 'none';
-  document.getElementById('view-glossary').style.display = tab==='glossary' ? '' : 'none';
-  document.getElementById('view-admin').style.display = tab==='admin' ? '' : 'none';
-  document.getElementById('view-runbuilder').style.display = tab==='runbuilder' ? '' : 'none';
-  document.getElementById('view-upload').style.display = tab==='upload' ? '' : 'none';
-  document.getElementById('tab-builder').classList.toggle('active', tab==='builder');
-  document.getElementById('tab-glossary').classList.toggle('active', tab==='glossary');
-  document.getElementById('tab-admin').classList.toggle('active', tab==='admin');
-  document.getElementById('tab-runbuilder').classList.toggle('active', tab==='runbuilder');
-  document.getElementById('tab-upload').classList.toggle('active', tab==='upload');
+  const views = {
+    builder: 'view-builder',
+    glossary: 'view-glossary',
+    admin: 'view-admin',
+    runbuilder: 'view-runbuilder',
+    upload: 'view-upload'
+  };
+  Object.keys(views).forEach(key=>{
+    const view = document.getElementById(views[key]);
+    const btn = document.getElementById('tab-'+key);
+    const selected = key===tab;
+    if(view){
+      view.style.display = selected ? '' : 'none';
+      view.hidden = !selected;
+    }
+    if(btn){
+      btn.classList.toggle('active', selected);
+      btn.setAttribute('aria-selected', selected ? 'true' : 'false');
+      btn.tabIndex = selected ? 0 : -1;
+    }
+  });
   if(tab==='admin') renderAdminTab();
+}
+
+function expandIntakeForEdit(){
+  document.body.classList.add('intake-expanded');
+  document.querySelectorAll('.intake-section').forEach(el=>{ el.open = true; });
+  const first = document.getElementById('intake-member');
+  if(first) first.scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+function updateIntakeSummaries(){
+  const gender = document.getElementById('gender');
+  const ability = document.getElementById('ability');
+  const objective = document.getElementById('objective');
+  const timeline = document.getElementById('timeline');
+  const memberEl = document.getElementById('summary-member');
+  if(memberEl && gender && ability && objective && timeline){
+    memberEl.textContent = `${gender.options[gender.selectedIndex].text} · Level ${ability.value} · ${objective.options[objective.selectedIndex].text} · ${timeline.options[timeline.selectedIndex].text}`;
+  }
+  const flags = [];
+  if(document.getElementById('pfra_hold').checked) flags.push('PFRA Hold');
+  [['upper','Upper'],['core','Core'],['lower','Lower']].forEach(([key,label])=>{
+    const low = document.getElementById(key+'_low_restricted').checked;
+    const high = document.getElementById(key+'_high_restricted').checked;
+    if(low && high) flags.push(label+' fully restricted');
+    else if(high) flags.push(label+' High Demand restricted');
+    else if(low) flags.push(label+' Low Demand restricted');
+  });
+  const cLow = document.getElementById('cardio_low_restricted').checked;
+  const cHigh = document.getElementById('cardio_high_restricted').checked;
+  if(cLow && cHigh) flags.push('Cardio fully restricted');
+  else if(cHigh) flags.push('Cardio High Impact restricted');
+  else if(cLow) flags.push('Cardio Low Impact restricted');
+  if(document.getElementById('r_preg').checked) flags.push('Pregnancy');
+  if(document.getElementById('r_standing').checked) flags.push('No prolonged standing');
+  if(document.getElementById('r_pfra_fail').checked) flags.push('PFRA Failure');
+  const restrEl = document.getElementById('summary-restrictions');
+  if(restrEl) restrEl.textContent = flags.length ? flags.join(' · ') : 'Fully cleared — no restrictions checked';
+  const optEl = document.getElementById('summary-optional');
+  if(optEl){
+    const uncheckedEq = ["eq_barbell","eq_dumbbell","eq_kettlebell","eq_machine","eq_band","eq_medball","eq_sandbag","eq_sled","eq_cardio","eq_pool","eq_battleropes"].filter(id=>!document.getElementById(id).checked).length;
+    const bits = [];
+    bits.push(uncheckedEq ? `${uncheckedEq} equipment categor${uncheckedEq===1?'y':'ies'} unavailable` : 'All equipment available');
+    if(document.getElementById('expiry').value) bits.push('469 expiration set');
+    if(document.getElementById('notes').value.trim()) bits.push('profile notes entered');
+    optEl.textContent = bits.join(' · ');
+  }
+  const bar = document.getElementById('intake-editbar-summary');
+  if(bar){
+    bar.textContent = [memberEl && memberEl.textContent, restrEl && restrEl.textContent].filter(Boolean).join(' — ');
+  }
+}
+
+function collapseIntakeAfterGenerate(){
+  updateIntakeSummaries();
+  document.body.classList.add('directive-generated');
+  document.body.classList.remove('intake-expanded');
+  document.querySelectorAll('.intake-section').forEach(el=>{ el.open = false; });
+  const doc = document.getElementById('docwrap');
+  if(doc) doc.scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+function expandPrintDetails(){
+  document.querySelectorAll('details.screen-note').forEach(d=>{ d.dataset.wasOpen = d.open ? '1' : '0'; d.open = true; });
+  document.querySelectorAll('.phase-body').forEach(b=>{ b.dataset.wasDisplay = b.style.display; b.style.display = ''; });
+}
+function restorePrintDetails(){
+  document.querySelectorAll('details.screen-note').forEach(d=>{ d.open = d.dataset.wasOpen === '1'; });
+  document.querySelectorAll('.phase-body').forEach(b=>{ if(b.dataset.wasDisplay !== undefined) b.style.display = b.dataset.wasDisplay; });
 }
 
 // ---- Document Upload (Item 7) — DEMO SHELL ONLY, not functional. ----
@@ -1155,12 +1421,14 @@ function computeReconditioning(expiryRaw, onPfraHold){
 // (per 4.3's own note). Pregnancy is explicitly excluded from AMRO review even though it
 // is a Hold status (para 2.26.11: "Note: Excludes pregnancy").
 function computeAmroFlag(holdStartRaw, onHold, isPregnant){
-  if(!holdStartRaw) return { days:null, flagged:false, exempt:false };
+  if(!holdStartRaw) return { days:null, flagged:false, exempt:false, future:false };
   const start = new Date(holdStartRaw + "T00:00:00");
-  const days = Math.floor((new Date() - start) / 86400000);
-  if(!onHold) return { days: days, flagged:false, exempt:true, reason:"not on PFRA Hold (modality exemption)" };
-  if(isPregnant) return { days: days, flagged:false, exempt:true, reason:"pregnancy is excluded from AMRO review" };
-  return { days: days, flagged: days >= 365, exempt:false };
+  const rawDays = Math.floor((new Date() - start) / 86400000);
+  const future = rawDays < 0;
+  const days = future ? 0 : rawDays;
+  if(!onHold) return { days: days, flagged:false, exempt:true, future:future, daysUntil: future ? -rawDays : 0, reason:"not on PFRA Hold" };
+  if(isPregnant) return { days: days, flagged:false, exempt:true, future:future, daysUntil: future ? -rawDays : 0, reason:"pregnancy is excluded from AMRO review" };
+  return { days: days, flagged: days >= 365, exempt:false, future:future, daysUntil: future ? -rawDays : 0 };
 }
 
 // Builds a plain-language action checklist per member, citing the specific
@@ -1179,10 +1447,9 @@ function buildChecklist(m){
     items.push({t:"Do not schedule for testing while pregnant", c:"para 4.1.4"});
     items.push({t:"Encourage continued physical activity per OB/profile guidance", c:"para 4.1.4"});
     items.push({t:"Post-pregnancy PFRA due 13th month after delivery (pregnancy ≥20 weeks) — confirm delivery date when known", c:"para 4.1.4"});
-    return items;
   }
   const onHold = memberOnHold(m);
-  if(onHold){
+  if(onHold && !m.preg){
     items.push({t:"Confirm AF Form 469 lists the restriction(s) and expiration date", c:"para 4.1.8.1"});
     items.push({t:"Place member on PFRA Hold — not authorized for official testing", c:"para 3.10.6 / 4.1.2"});
     items.push({t:"Enroll member in unit-led Adaptive Fitness Program for duration of profile", c:"para 4.1.2"});
@@ -1229,8 +1496,16 @@ function parseMinSec(str){
 }
 function formatMinSec(totalSec){
   if(totalSec==null || isNaN(totalSec) || totalSec<=0) return "n/a";
-  const m = Math.floor(totalSec/60), s = Math.round(totalSec%60);
+  const rounded = Math.round(totalSec);
+  const m = Math.floor(rounded/60), s = rounded % 60;
   return `${m}:${String(s).padStart(2,'0')}`;
+}
+
+function parseHamrShuttles(raw){
+  if(raw===null || raw===undefined || String(raw).trim()==='') return null;
+  const n = Number(raw);
+  if(!Number.isFinite(n)) return null;
+  return clamp(Math.round(n), 20, 100);
 }
 // The sheet's own reference point is 12:00 for 2400m (labeled "1.5mi," though
 // 1.5mi is actually 2414m — the sheet uses the round metric distance). The
@@ -1245,8 +1520,7 @@ const SPRINT_WORKOUTS = [
    {name:"2x3x200m", work:47, rest:71, setRest:180}],
   [{name:"1x3x800m", work:217, rest:217, setRest:240},
    {name:"1x4x400m", work:102, rest:102, setRest:null}],
-  [{name:"1200m Aus Pursuit", work:391, rest:null, setRest:195},
-   {name:"1x3x600m", work:154, rest:154, setRest:240},
+  [{name:"1x3x600m", work:154, rest:154, setRest:240},
    {name:"1x4x300m", work:72, rest:72, setRest:120},
    {name:"1x2x100m", work:21, rest:42, setRest:null}],
   [{name:"4x5x200m (Newtons — rest decreases each round: 45s/35s/25s/15s)", work:50, rest:45, setRest:120}],
@@ -1531,6 +1805,28 @@ function buildDirective(params){
     if(!cat) return false;
     const level = KIND_DEMAND[ex.kind] || "high";
     return level==="low" ? R[cat+"Low"] : R[cat+"High"];
+  }
+  const RUNNING_KINDS = ["cardio_interval_run","cardio_steady_run","hill_sprint","jump_rope","run_in_place","side_hop","shuttle_run","suicide_run","stair_sprint","fartlek","lsd_run","sprint_starts"];
+  // Running is High Demand lower-body work even though the library tags it as
+  // cardio. Lower Low Demand restricted stays independent and does not block
+  // these High Demand running movements.
+  function runningContraindicated(){
+    return !!(R.preg || R.lowerFull || R.lowerHigh || R.cardioHigh);
+  }
+  function lowerBodyBlocksExercise(ex){
+    if(!ex) return false;
+    // Running is High Demand lower-body work. Do not treat Lower Low Demand
+    // restricted as a running ban — Low and High Demand stay independent.
+    if((R.lowerFull || R.lowerHigh) && RUNNING_KINDS.includes(ex.kind)) return true;
+    return false;
+  }
+  function pregCardioPool(){
+    return CARDIO_PREG.filter(ex=>{
+      if(!equipmentAllowed(ex) && CARDIO_PREG.filter(equipmentAllowed).length >= 3) return false;
+      if(R.lowerFull && (/\bLE\b/.test(ex.focus||"") || ex.kind==="cardio_steady_walk" || ex.kind==="bike_easy" || ex.kind==="pool")) return false;
+      if(R.lowerLow && (ex.kind==="cardio_steady_walk" || ex.kind==="bike_easy")) return false;
+      return true;
+    });
   }
 
   // ---- Master exercise library (Warfighter's Fitness Playbook 2.0, Appendix B) ----
@@ -1922,7 +2218,8 @@ function buildDirective(params){
     const base = MASTER_LIBRARY.filter(e =>
       categories.includes(e.category) &&
       !e.avoids.some(a => (a==="preg"||a==="standing") && R[a]) &&
-      !demandRestricted(e)
+      !demandRestricted(e) &&
+      !lowerBodyBlocksExercise(e)
     );
     const equipFiltered = base.filter(equipmentAllowed);
     // Graceful fallback: if the equipment filter leaves too few options, ignore it for this call
@@ -1949,7 +2246,10 @@ function buildDirective(params){
 
   function pickPool(kind){
     if(kind==="cardio"){
-      if(R.preg) return CARDIO_PREG;
+      if(R.preg){
+        const pool = pregCardioPool();
+        return pool.length ? pool : CARDIO_PREG.filter(ex=>!/\bLE\b/.test(ex.focus||"") && ex.kind!=="cardio_steady_walk" && ex.kind!=="bike_easy");
+      }
       if(R.lowerFull){
         // Fully restricted from lower-body work: even low-impact leg-driven
         // cardio machines are out — only genuinely leg-free modalities remain.
@@ -1958,8 +2258,14 @@ function buildDirective(params){
         return pool.length>=3 ? pool : libraryPool(["cardio_alt"]);
       }
       // Demand filtering inside libraryPool() already excludes anything above
-      // whatever Cardio Impact level the member is cleared for.
-      return libraryPool(["cardio","cardio_alt"]);
+      // whatever Cardio Impact level the member is cleared for. Lower High
+      // Demand restriction additionally drops running/high-impact LE cardio.
+      const pool = libraryPool(["cardio","cardio_alt"]);
+      if(R.lowerHigh){
+        const noRun = pool.filter(e=>!RUNNING_KINDS.includes(e.kind));
+        return noRun.length ? noRun : pool;
+      }
+      return pool;
     }
     if(kind==="strength"){ return libraryPool(["strength"]); }
     if(kind==="arms_chest"){
@@ -2006,11 +2312,8 @@ function buildDirective(params){
       return R.lower ? libraryPool(["mobility_lowersafe"]) : libraryPool(["mobility","mobility_lowersafe"]);
     }
     if(kind==="all"){
-      // Fully open pool for custom day-building — every restriction/equipment-
-      // filtered exercise across every category, combined into one list. Reuses
-      // each category's own restriction-aware pickPool() call (not a raw dump of
-      // the whole library) so pregnancy/lowerFull/etc. still correctly narrow
-      // what's offered, exactly as they do everywhere else in the tool.
+      // Restriction/equipment-filtered pool used for auto-selection AND for
+      // Swap / Add Exercise / +Add Day pickers outside Build Your Own Plan.
       const seen = new Set();
       const combined = [];
       [pickPool("cardio"), libraryPool(["strength"]), pickPool("core"), pickPool("mobility")].forEach(pool=>{
@@ -2088,7 +2391,7 @@ function buildDirective(params){
       // choice among everything safe, not just what got auto-picked.
       const eligible = candidatePool.filter(e => e.name === ex.name || !shownNames.includes(e.name));
       const options = groupedOptionsHTML(eligible, ex.name);
-      const swapCell = `<td class="swapcol no-print"><select class="swap-picker" onchange="pickExercise('${dayKey}',${i},this.value)">${options}</select></td>`;
+      const swapCell = `<td class="swapcol no-print"><select class="swap-picker" aria-label="Swap exercise ${i+1}" onchange="pickExercise('${dayKey}',${i},this.value)">${options}</select></td>`;
       const removeDisabled = shownList.length<=1 ? 'disabled title="At least one exercise must remain"' : '';
       const removeCell = `<td class="swapcol no-print"><button type="button" class="swap-picker" style="cursor:pointer;" onclick="removeExerciseFromDay('${dayKey}',${i})" ${removeDisabled}>✕ Remove</button></td>`;
       const focusTag = ex.custom ? "Custom" : (ex.focus||'');
@@ -2103,7 +2406,7 @@ function buildDirective(params){
     }).join("");
     const addOptions = candidatePool.filter(e=>!shownNames.includes(e.name));
     const libraryPicker = addOptions.length > 0 ? `
-        <select id="addpick-${dayKey}" class="swap-picker" style="max-width:220px;">
+        <select id="addpick-${dayKey}" class="swap-picker" style="max-width:220px;" aria-label="Add exercise from library">
           ${groupedOptionsHTML(addOptions, null)}
         </select>
         <button type="button" class="swap-picker" style="cursor:pointer;" onclick="addExerciseToDay('${dayKey}')">+ Add Exercise</button>` : '';
@@ -2366,34 +2669,34 @@ function buildDirective(params){
     // other mode uses the usual restriction-filtered combined pool — this
     // keeps what the tool auto-picks by default restriction-safe.
     const openPool = dayStructure === "buildown" ? pickPool("unfiltered") : pickPool("all");
-    // The pick/swap/add-exercise dropdown, by contrast, always shows the
-    // entire library regardless of restrictions, in every mode — a PFL can
-    // manually pick anything, taking full responsibility for that specific
-    // choice, even though the tool's own auto-generated defaults stay
-    // restriction-aware. Equipment filtering still applies either way (a
-    // physical availability constraint, not a safety one).
-    const unfilteredPool = pickPool("unfiltered");
+    // Swap / Add / +Add Day pickers default to the same restriction-filtered
+    // pool, except Build Your Own Plan, which is explicitly disclosed as
+    // unfiltered. Equipment filtering still applies in both cases.
+    const pickerPool = dayStructure === "buildown" ? pickPool("unfiltered") : openPool;
     window.__phaseIdxByKey[phaseKey] = idx;
-    window.__openPoolByKey[phaseKey] = unfilteredPool;
+    window.__openPoolByKey[phaseKey] = pickerPool;
 
     // Renders whichever day currently holds the Cardio designation's extra
     // content — HAMR, sprint-file HIIT, Long Slow Run, Gains Lab. Exposed
     // per-phase so it can be called from any day, since which day is "Cardio"
     // is no longer fixed to position 1.
     function renderCardioExtras(){
+      const runOk = !R.cardio && !runningContraindicated();
+      const hamrOk = !R.preg && !(R.cardioLow && R.cardioHigh) && !R.lowerFull && !R.lowerHigh && !R.cardioHigh;
+      const gainsLabOk = R.cardio && !R.preg && !(R.cardioLow && R.cardioHigh) && !R.lowerFull;
       return `
-          ${(!R.cardio && !R.preg) ? `
+          ${runOk ? `
           <table class="exlist" style="margin-top:6px;">
             <tbody>${staticExRow(longSlowRunPrescription(idx, phases.length))}</tbody>
           </table>` : ""}
-          ${(!R.preg && !(R.cardioLow && R.cardioHigh)) ? (() => {
+          ${hamrOk ? (() => {
             const h = hamrPrescription(idx);
             return `
           <div class="notes-box" style="margin-top:8px;border-left-color:var(--amber);">
             <b>${h.name}</b><br>${h.text}
           </div>`;
           })() : ""}
-          ${(!R.cardio && !R.preg) ? (() => {
+          ${runOk ? (() => {
             const sd = computeSprintDay(idx, phases.length, sprintBaselineSec, sprintReassessSec);
             return `
           <div class="dnote" style="margin-top:8px;color:var(--ink);font-style:normal;">HIIT Run Day (1x/week) — Sprint File Workout ${sd.workoutNum} of 8${!sprintBaselineSec ? ' (enter a 2.0-mile PFRA time above for personalized paces — showing reference pacing until then)' : ''}</div>
@@ -2402,12 +2705,13 @@ function buildDirective(params){
             <tbody>${sd.rows.map(r=>staticExRow(r)).join("")}</tbody>
           </table>`;
           })() : ""}
-          ${(R.cardio && !R.preg) ? (() => {
+          ${gainsLabOk ? (() => {
             const gl = GAINS_LAB_WEEKS[idx % GAINS_LAB_WEEKS.length];
+            const subs = runningContraindicated() ? gl.subs.replace(/Run: YES/g, "Run: NO") : gl.subs;
             return `
           <div class="dnote" style="margin-top:8px;color:var(--ink);font-style:normal;">Alternate HIIT (1x/week, Gains Lab Week ${(idx % GAINS_LAB_WEEKS.length)+1}) — ${gl.category}</div>
           <table class="exlist" style="margin-top:6px;">
-            <tbody>${staticExRow({name:`Row — ${gl.category}`, sr: gl.name, load: gl.subs})}</tbody>
+            <tbody>${staticExRow({name:`Row — ${gl.category}`, sr: gl.name, load: subs})}</tbody>
           </table>`;
           })() : ""}
       `;
@@ -2424,7 +2728,9 @@ function buildDirective(params){
       const kw = (d)=>`${weekKey}-${d}`;
       const suf = labelSuffix ? ` ${labelSuffix}` : "";
       window.__phaseIdxByKey[weekKey] = idx;
-      window.__openPoolByKey[weekKey] = unfilteredPool;
+      window.__openPoolByKey[weekKey] = pickerPool;
+      window.__weekScaleByKey = window.__weekScaleByKey || {};
+      window.__weekScaleByKey[weekKey] = !!scale;
 
       if(dayStructure === "buildown"){
         // Starts completely blank — one empty day, no exercises pre-picked,
@@ -2435,13 +2741,13 @@ function buildDirective(params){
         // own independent blank starting day — deload does not inherit
         // whatever the PFL builds in the regular week.
         const dayKey = kw('day1');
-        window.__swap[dayKey] = { pool: unfilteredPool.slice(), shown: [], phaseIdx: idx, scale: scale };
+        window.__swap[dayKey] = { pool: pickerPool.slice(), shown: [], phaseIdx: idx, scale: scale };
         window.__customDays[weekKey] = [{ dayKey: dayKey, title: `New Day${suf}`, isCardioDay: false }];
       } else if(dayStructure === "fullbody"){
         const fbDays = [0,1,2,3,4,5].map(dayOffset=>{
           const dayKey = kw('fullbody'+dayOffset);
           const sel = buildFullBodyDaySel(idx*6 + dayOffset);
-          window.__swap[dayKey] = { pool: unfilteredPool.slice(), shown: sel, phaseIdx: idx, scale: scale };
+          window.__swap[dayKey] = { pool: pickerPool.slice(), shown: sel, phaseIdx: idx, scale: scale };
           return { dayKey: dayKey, title: `Full Body — Day ${dayOffset+1}${suf}`, isCardioDay: !noCardioDay && dayOffset===0 };
         });
         window.__customDays[weekKey] = fbDays;
@@ -2453,8 +2759,8 @@ function buildDirective(params){
         // just a dedicated day. Each day uses a different mobilitySeed
         // offset so they don't all show the identical single pick.
         const mobilityFor = (offset) => selectFromPool(recoveryPool, idx*6 + offset, 1);
-        window.__swap[kw('cardio')] = { pool: unfilteredPool.slice(), shown: cardioSel.slice().concat(mobilityFor(0)), phaseIdx: idx, scale: scale };
-        window.__swap[kw('recovery')] = { pool: unfilteredPool.slice(), shown: recoverySel.slice(), phaseIdx: idx, scale: scale };
+        window.__swap[kw('cardio')] = { pool: pickerPool.slice(), shown: cardioSel.slice().concat(mobilityFor(0)), phaseIdx: idx, scale: scale };
+        window.__swap[kw('recovery')] = { pool: pickerPool.slice(), shown: recoverySel.slice(), phaseIdx: idx, scale: scale };
         // If a member is fully Component-Exempt from a domain, its category
         // pool now correctly comes back empty (see pickPool fixes above) — that
         // day shouldn't be force-populated or mislabeled with unrelated
@@ -2464,12 +2770,12 @@ function buildDirective(params){
         // have the substitute at all — neither is auto-decided here.
         function midWeekSlot(pool, sel, title, key, mobilityOffset){
           if(pool.length > 0){
-            window.__swap[kw(key)] = { pool: unfilteredPool.slice(), shown: sel.slice().concat(mobilityFor(mobilityOffset)), phaseIdx: idx, scale: scale };
+            window.__swap[kw(key)] = { pool: pickerPool.slice(), shown: sel.slice().concat(mobilityFor(mobilityOffset)), phaseIdx: idx, scale: scale };
             return { dayKey: kw(key), title: title+suf, isCardioDay: false };
           }
           const subKey = key+'_sub';
           const subSel = selectFromPool(openPool, idx*3 + key.length, 5);
-          window.__swap[kw(subKey)] = { pool: unfilteredPool.slice(), shown: subSel.concat(mobilityFor(mobilityOffset)), phaseIdx: idx, scale: scale };
+          window.__swap[kw(subKey)] = { pool: pickerPool.slice(), shown: subSel.concat(mobilityFor(mobilityOffset)), phaseIdx: idx, scale: scale };
           return { dayKey: kw(subKey), title: "General Conditioning (Substituted)"+suf, isCardioDay: false };
         }
         const legCoreTitle = corePool.length===0 ? "Leg Training" : (legsOnlyPool.length===0 ? "Core Training" : "Leg & Core");
@@ -2480,7 +2786,7 @@ function buildDirective(params){
         // it already gets a mobility slot too, since buildFullBodyDaySel
         // includes one now.
         const day6Sel = buildFullBodyDaySel(idx*6 + 5);
-        window.__swap[kw('additional')] = { pool: unfilteredPool.slice(), shown: day6Sel, phaseIdx: idx, scale: scale };
+        window.__swap[kw('additional')] = { pool: pickerPool.slice(), shown: day6Sel, phaseIdx: idx, scale: scale };
         window.__customDays[weekKey] = [
           ...(noCardioDay ? [] : [{ dayKey: kw('cardio'), title: dayTitles.cardio+suf, isCardioDay: true }]),
           midWeekSlot(armsChestPool, armsChestSel, "Arms & Chest", 'armschest', 1),
@@ -2519,11 +2825,11 @@ function buildDirective(params){
     function renderWeekDays(weekKey, cardioExtraRenderer){
       const days = window.__customDays[weekKey];
       const dayDivs = days.map((day, dayIdx) => {
-        const cardioBanner = day.isCardioDay ? `<div class="dnote" style="color:var(--amber);font-weight:600;">Designated Cardio Day — HAMR/sprint pacing/Long Slow Run/Gains Lab content attaches here</div>` : "";
+        const cardioBanner = day.isCardioDay ? `<div class="dnote" style="color:#6F3E07;font-weight:600;">Designated Cardio Day — cardio-test extras attach here only when restrictions allow them</div>` : "";
         return `
         <div class="day">
           <div class="dname">
-            <input type="text" class="day-title-input no-print" value="${escapeHtml(day.title)}" onchange="renameCustomDay('${weekKey}',${dayIdx},this.value)" style="font-weight:700;font-size:15px;border:none;border-bottom:1px dashed var(--panel-line);background:transparent;width:55%;font-family:inherit;">
+            <input type="text" class="day-title-input no-print" aria-label="Day title" value="${escapeHtml(day.title)}" onchange="renameCustomDay('${weekKey}',${dayIdx},this.value)" style="font-weight:700;font-size:15px;border:none;border-bottom:1px dashed var(--panel-line);background:transparent;width:55%;font-family:inherit;">
             <span class="day-title-print" style="display:none;">${escapeHtml(day.title)}</span>
             <span class="no-print" style="float:right;">
               <button type="button" class="view-btn subtle" onclick="setCardioDay('${weekKey}',${dayIdx})" ${day.isCardioDay?'disabled':''}>Make Cardio Day</button>
@@ -2550,20 +2856,18 @@ function buildDirective(params){
 
     return `
     <div class="phase">
-      <div class="phase-head no-print-toggle" onclick="togglePhase('${instanceId}-phase${idx}')" style="cursor:pointer;">
+      <button type="button" class="phase-head no-print-toggle" onclick="togglePhase('${instanceId}-phase${idx}')" aria-expanded="true" aria-controls="phase-body-${instanceId}-phase${idx}">
         <span class="name">${p.name}</span><span class="weeks">${p.weeks}</span>
-        <span id="phase-icon-${instanceId}-phase${idx}" style="float:right;font-family:'IBM Plex Mono',monospace;">▾</span>
-      </div>
+        <span id="phase-icon-${instanceId}-phase${idx}" style="float:right;font-family:'IBM Plex Mono',monospace;" aria-hidden="true">▾</span>
+      </button>
       <div class="phase-body" id="phase-body-${instanceId}-phase${idx}">
         <h4 class="section-h" style="margin-top:0;">Regular Weeks</h4>
         ${renderWeekDays(phaseKey, renderCardioExtras)}
         <h4 class="section-h" style="margin-top:16px;border-top:2px dashed rgba(32,36,31,0.3);padding-top:14px;">Final Week of This Phase — Deload</h4>
-        <div class="no-print">${renderWeekDays(deloadKey, renderDeloadCardioNote)}</div>
-        <div class="print-only-block">
-          <div class="notes-box" style="margin-top:8px;">
-            Same days and exercises as the Regular Weeks above — all Sets x Reps reduced to approximately 70% of listed volume.${window.__customDays[deloadKey].some(d=>d.isCardioDay) ? ' HIIT/HAMR/sprint-specific work is paused this week; deload is for recovery, not intensity.' : ''}
-          </div>
+        <div class="notes-box" style="margin-top:8px;">
+          Deload week uses reduced volume (~70%). Edits made to this deload week print with the directive.${window.__customDays[deloadKey].some(d=>d.isCardioDay) ? ' HIIT/HAMR/sprint-specific work is paused this week; deload is for recovery, not intensity.' : ''}
         </div>
+        ${renderWeekDays(deloadKey, renderDeloadCardioNote)}
       </div>
     </div>
   `;
@@ -2628,30 +2932,37 @@ function buildDirective(params){
         </div>
       </div>
 
-      <table style="width:100%;border-collapse:collapse;margin:10px 0 16px;">
-        <tr>
-          <td style="width:50%;padding:8px 12px 8px 0;font-size:11.5px;color:var(--ink-soft);font-family:'IBM Plex Mono',monospace;">
-            Supervisor: _________________________________
-          </td>
-          <td style="width:50%;padding:8px 0 8px 12px;font-size:11.5px;color:var(--ink-soft);font-family:'IBM Plex Mono',monospace;">
-            ${params.assignedPflLabel ? `Assigned PFL: <b style="color:var(--ink);">${escapeHtml(params.assignedPflLabel)}</b>` : 'Assigned PFL: _________________________________'}
-          </td>
-        </tr>
-      </table>
+      <div class="sig-block">
+        <div class="sig-line">
+          <div class="sig-role">Supervisor over PFL</div>
+          I acknowledge receipt of this Fitness Directive and will support the member in following the prescribed programming consistent with the documented AF Form 469 restrictions.
+          <div class="sig-rule">Supervisor signature / date: _________________________________</div>
+        </div>
+        <div class="sig-line">
+          <div class="sig-role">Assigned PFL</div>
+          ${params.assignedPflLabel ? `<div>Assigned PFL: <b>${escapeHtml(params.assignedPflLabel)}</b></div>` : ""}
+          <div class="sig-rule">PFL signature / date: _________________________________</div>
+        </div>
+        <div class="sig-line">
+          <div class="sig-role">Member</div>
+          I acknowledge receipt of this Fitness Directive and understand the training restrictions and programming prescribed for me.
+          <div class="sig-rule">Member signature / date: _________________________________</div>
+        </div>
+      </div>
 
       <div class="notes-box" style="border-left-color:${onPfraHold ? 'var(--stamp-red)' : 'var(--stamp-green)'};">
         <b>${onPfraHold ? 'PFRA HOLD — Adaptive Fitness Program (AFP)' : 'Not on PFRA Hold'}</b><br>
         ${onPfraHold
           ? `This member has one or more documented component exemptions and is on PFRA Hold — not authorized for official testing (AFMAN36-2905 para 3.10.6). This directive serves as unit-led Adaptive Fitness Program content for the duration of the profile (para 4.1.2). ${reconditioningText}`
-          : `No component exemption is set, so this directive is standard PFRP training, not AFP content. If the member's AF Form 469 has a composite, component, or modality exemption, set the applicable status above.`
+          : `No PFRA Hold is set, so this directive is standard PFRP training, not AFP content. If the member has a documented AF Form 469 waiver, check PFRA Hold and the applicable Physical Conditioning Program restrictions.`
         }
       </div>
 
       ${dayStructure === "fullbody" ? `
-      <div class="notes-box" style="border-left-color:var(--amber);">
-        <b>Day Structure: Full-Body Mixed (Experimental)</b><br>
+      <details class="notes-box screen-note" style="border-left-color:var(--amber);">
+        <summary>Day Structure: Full-Body Mixed (Experimental)</summary>
         Every day pulls a balanced legs / upper-push / upper-pull / core mix from the same restriction-filtered library, following the focus-area tagging approach (LE/UE/Core) used in the Warfighter's Fitness Playbook 2.0 Adaptive Program (Appendix A2) rather than a fixed body-part split — no day is locked to a category, and Cardio/Recovery are no longer dedicated day types either. Cardio-specific content (HAMR, sprint file, Long Slow Run, Gains Lab) still attaches to whichever day is designated Cardio, defaulting to Day 1 — that's PFRA-test-specific supplementary content, not a body-part category. Deload week uses this same structure.
-      </div>` : ""}
+      </details>` : ""}
 
       ${dayStructure === "buildown" ? `
       <div class="notes-box" style="border-left-color:var(--amber);">
@@ -2721,7 +3032,7 @@ function buildDirective(params){
         <thead><tr><th>Exercise</th><th>Sets x Reps</th><th>Load</th></tr></thead>
         <tbody>${stage.workout.map(ex=>staticExRow(ex)).join("")}</tbody>
       </table>
-      <div class="dnote" style="margin-top:6px;"><b>Aerobic conditioning:</b> ${stage.cardio}</div>
+      <div class="dnote" style="margin-top:6px;"><b>Aerobic conditioning:</b> ${R.lowerFull ? "Lower extremity is fully restricted — omit walk/bike/run options from this stage and use only provider-cleared non-lower-body modalities." : stage.cardio}</div>
       <div class="dnote">${stage.note}</div>
 
       <div class="notes-box" style="border-left-color:var(--stamp-red);margin-top:10px;">
@@ -2753,19 +3064,21 @@ function buildDirective(params){
       ${phaseHTML}
 
       <h4 class="section-h">Programming Notes</h4>
-      <div class="notes-box">
+      <details class="notes-box screen-note">
+        <summary>Programming notes, citations, and safety reminders</summary>
         <ul>
           <li>Progress volume or intensity by roughly 5-10% per week, per FITT/progressive overload principles — hold or regress if the member reports pain, not just fatigue, in the restricted area.</li>
           <li>Form Over Speed and Intensity (FOSI): master the movement pattern before adding load or pace.</li>
           <li>Reassess the restriction at each profile renewal date; this directive should be regenerated if the AF Form 469 changes.</li>
           <li>Stop and seek medical attention at any sign of chest pain, dizziness, abnormal heartbeat, or other exercise warning signs.</li>
-          <li>Use the ⟳ Swap control next to any exercise to substitute another option from the same filtered pool — useful for equipment conflicts or member preference the checkboxes don't capture. Swap controls do not appear in print/PDF output.</li>
-          ${R.preg ? "<li>See the Pregnancy &amp; Postpartum Programming section below for stage-specific guidance — still defer to OB and profile guidance for anything not covered there, especially load and heart-rate limits.</li>" : ""}
+          <li>Use the Swap control next to any exercise to substitute another option from the ${dayStructure==="buildown" ? "unfiltered Build Your Own library (equipment availability still applies)" : "restriction-filtered pool for this member"} — useful for equipment conflicts or member preference the checkboxes don't capture. Swap controls do not appear in print/PDF output.</li>
+          ${R.preg ? "<li>See the Pregnancy &amp; Postpartum Programming section above for stage-specific guidance — still defer to OB and profile guidance for anything not covered there, especially load and heart-rate limits.</li>" : ""}
         </ul>
-      </div>
+      </details>
 
       <h4 class="section-h">Rate of Perceived Exertion (RPE) — Effort Reference</h4>
-      <div class="notes-box">
+      <details class="notes-box screen-note">
+        <summary>RPE effort reference</summary>
         <div class="footer-note" style="margin-top:0;padding-top:0;border-top:none;">Recommended loads in this directive are effort-based, not fixed weights. Use this scale to gauge effort — the member doesn't need to know the term "RPE," just how it feels.</div>
         <table class="exlist" style="margin-top:8px;">
           <tbody>
@@ -2777,11 +3090,12 @@ function buildDirective(params){
             <tr><td class="exname">10 — Maximum</td><td class="exload">All-out effort; cannot talk at all. Rare outside of a test itself.</td></tr>
           </tbody>
         </table>
-      </div>
+      </details>
 
-      <div class="footer-note">
-        Exercise focus tags (LE / UE / Core) and ability-level rep scaling (Level 1: 8-12 reps, Level 2: 10-15, Level 3: 15-20 for bodyweight work) follow the Warfighter's Fitness Playbook 2.0 (Feb 2026). Component scoring (Cardio 50 pts / Body Comp 20 pts / Strength 15 pts / Core 15 pts), PFRA Hold, Exercise Modality Exemption, and Adaptive Fitness Program logic follow AFMAN36-2905, 24 March 2026 (supersedes DAFMAN36-2905, 22 Apr 2022). Recommended loads are effort-based (RPE) or bodyweight, not fixed poundages, since no 1RM or baseline strength test is collected here — scale to the member's actual capacity and progress from there. Exercises are filtered by equipment selection with automatic fallback to broader options if a category would otherwise show fewer than 3 exercises. This directive is a training-programming aid generated from PFL-entered inputs; it is not an official myFitness record, does not calculate PFRA scores, and does not substitute for guidance from the servicing medical treatment facility, HAWC, or UFPM. The 2 kilometer walk is only an authorized cardio alternate if specifically stated on the member's AF Form 469 — it is not a default substitute for the run or HAMR.<br><br>${LAST_VERIFIED}
-      </div>
+      <details class="footer-note screen-note">
+        <summary>Source citations and tool limits</summary>
+        Exercise focus tags (LE / UE / Core) and ability-level rep scaling (Level 1: 8-12 reps, Level 2: 10-15, Level 3: 15-20 for bodyweight work) follow the Warfighter's Fitness Playbook 2.0 (Feb 2026). Component scoring (Cardio 50 pts / Body Comp 20 pts / Strength 15 pts / Core 15 pts), PFRA Hold, AF Form 469 Physical Conditioning Program restrictions, and Adaptive Fitness Program logic follow AFMAN36-2905, 24 March 2026 (supersedes DAFMAN36-2905, 22 Apr 2022). Recommended loads are effort-based (RPE) or bodyweight, not fixed poundages, since no 1RM or baseline strength test is collected here — scale to the member's actual capacity and progress from there. Exercises are filtered by documented restrictions and equipment selection with automatic fallback to broader options if a category would otherwise show fewer than 3 exercises. This directive is a training-programming aid generated from PFL-entered inputs; it is not an official myFitness record, does not calculate PFRA scores, and does not substitute for guidance from the servicing medical treatment facility, HAWC, or UFPM. The 2 kilometer walk is only an authorized cardio alternate if specifically stated on the member's AF Form 469 — it is not a default substitute for the run or HAMR.<br><br>${LAST_VERIFIED}
+      </details>
     </div>
     <button class="print-btn no-print" onclick="window.print()">Print / Save as PDF</button>
   `;
@@ -2865,10 +3179,11 @@ function addCustomDay(phaseKey){
   }
   const pool = window.__openPoolByKey[phaseKey] || [];
   const phaseIdx = window.__phaseIdxByKey[phaseKey] || 0;
+  const isDeload = String(phaseKey).endsWith('-deload') || !!(window.__weekScaleByKey && window.__weekScaleByKey[phaseKey]);
   const newDayKey = phaseKey + '-custom' + Date.now();
   const shown = pool.slice(0, Math.min(3, pool.length));
-  window.__swap[newDayKey] = { pool: pool.slice(), shown: shown, phaseIdx: phaseIdx, scale: false };
-  days.push({ dayKey: newDayKey, title: 'New Day', isCardioDay: false });
+  window.__swap[newDayKey] = { pool: pool.slice(), shown: shown, phaseIdx: phaseIdx, scale: isDeload };
+  days.push({ dayKey: newDayKey, title: isDeload ? 'New Day (Deload)' : 'New Day', isCardioDay: false });
   reRenderRegularWeek(phaseKey);
 }
 
@@ -2987,6 +3302,7 @@ function generate(){
   const params = collectParamsFromDOM('main');
   const html = buildDirective(params);
   document.getElementById('docwrap').innerHTML = html;
+  collapseIntakeAfterGenerate();
 }
 
 window.__editingIndex = null;
@@ -3380,11 +3696,13 @@ function buildRunPlan(){
       }
     }
   } else {
-    const currentShuttles = parseInt(document.getElementById('rb_current_shuttles').value);
-    const goalShuttles = parseInt(document.getElementById('rb_goal_shuttles').value);
-    if(!currentShuttles || !goalShuttles){
+    const currentShuttles = parseHamrShuttles(document.getElementById('rb_current_shuttles').value);
+    const goalShuttles = parseHamrShuttles(document.getElementById('rb_goal_shuttles').value);
+    if(currentShuttles==null || goalShuttles==null){
       valid = false;
     } else {
+      document.getElementById('rb_current_shuttles').value = currentShuttles;
+      document.getElementById('rb_goal_shuttles').value = goalShuttles;
       headerNote = `20m HAMR — Current ${currentShuttles} shuttles → Goal ${goalShuttles} shuttles over ${weeks} weeks`;
       for(let i=0;i<phases;i++){
         const hp = computeHamrProgression(i, phases, currentShuttles, goalShuttles);
@@ -3422,6 +3740,8 @@ function buildRunPlan(){
 }
 
 function generateRoster(){
+  const existing = window.__roster || [];
+  if(existing.length && !confirm(`Replace the current roster (${existing.length} member${existing.length===1?'':'s'}) with 6 new randomized synthetic members? This cannot be undone.`)) return;
   const N = 6;
   window.__roster = [];
   for(let i=0;i<N;i++){ window.__roster.push(randomParams('roster'+i)); }
@@ -3488,6 +3808,8 @@ function togglePhase(key){
   const collapsed = body.style.display === 'none';
   body.style.display = collapsed ? '' : 'none';
   if(icon) icon.textContent = collapsed ? '▾' : '▸';
+  const btn = body.previousElementSibling;
+  if(btn && btn.classList.contains('phase-head')) btn.setAttribute('aria-expanded', collapsed ? 'true' : 'false');
 }
 
 function toggleProgress(i){
@@ -3542,8 +3864,13 @@ function toggleAdminDirective(i){
 
 // ---- Roster save/load (JSON file, client-side only — no server round trip) ----
 function exportRosterJSON(){
-  const members = window.__roster || [];
-  const json = JSON.stringify(members, null, 2);
+  const payload = {
+    version: 2,
+    members: window.__roster || [],
+    pfls: window.__pfls || [],
+    pflIdCounter: window.__pflIdCounter || 0
+  };
+  const json = JSON.stringify(payload, null, 2);
   const blob = new Blob([json], {type:'application/json'});
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -3608,16 +3935,46 @@ function normalizeMember(raw, i){
   };
 }
 
+function normalizePfl(raw, fallbackId){
+  raw = raw && typeof raw === 'object' ? raw : {};
+  const id = Number.isFinite(parseInt(raw.id,10)) ? parseInt(raw.id,10) : fallbackId;
+  return {
+    id: id,
+    rank: typeof raw.rank === 'string' ? raw.rank.slice(0,20) : '',
+    firstName: typeof raw.firstName === 'string' ? raw.firstName.slice(0,60) : '',
+    lastName: typeof raw.lastName === 'string' ? raw.lastName.slice(0,60) : ''
+  };
+}
+
 function importRosterJSON(event){
   const file = event.target.files && event.target.files[0];
   const statusEl = document.getElementById('roster-import-status');
   if(!file){ return; }
+  const existing = window.__roster || [];
+  if(existing.length && !confirm(`Importing a roster file will replace the current roster (${existing.length} member${existing.length===1?'':'s'}). Continue?`)){
+    event.target.value = '';
+    return;
+  }
   const reader = new FileReader();
   reader.onload = function(e){
     try{
       const parsed = JSON.parse(e.target.result);
-      if(!Array.isArray(parsed)) throw new Error('File does not contain a roster array');
-      window.__roster = parsed.map((m,i)=>normalizeMember(m,i));
+      let membersRaw, pflsRaw = [], counterRaw = 0;
+      if(Array.isArray(parsed)){
+        membersRaw = parsed;
+      } else if(parsed && typeof parsed === 'object' && Array.isArray(parsed.members)){
+        membersRaw = parsed.members;
+        pflsRaw = Array.isArray(parsed.pfls) ? parsed.pfls : [];
+        counterRaw = parseInt(parsed.pflIdCounter,10) || 0;
+      } else {
+        throw new Error('File does not contain a roster array');
+      }
+      window.__roster = membersRaw.map((m,i)=>normalizeMember(m,i));
+      window.__pfls = pflsRaw.map((p,i)=>normalizePfl(p, i+1)).filter(p=>p.rank && p.firstName && p.lastName);
+      const maxId = window.__pfls.reduce((max,p)=>Math.max(max, p.id||0), 0);
+      window.__pflIdCounter = Math.max(counterRaw, maxId);
+      const validIds = new Set(window.__pfls.map(p=>p.id));
+      window.__roster.forEach(m=>{ if(m.assignedPflId!=null && !validIds.has(m.assignedPflId)) m.assignedPflId = null; });
       renderRoster();
       renderAdminTab();
       if(statusEl){ statusEl.textContent = `Loaded ${window.__roster.length} member(s) from file.`; statusEl.style.color = 'var(--stamp-green)'; }
@@ -3647,7 +4004,7 @@ function exportRosterCSV(){
       m.lowerLowRestricted?'Y':'N', m.lowerHighRestricted?'Y':'N', m.cardioLowRestricted?'Y':'N', m.cardioHighRestricted?'Y':'N',
       m.preg?'Y':'N', m.standing?'Y':'N',
       m.expiryRaw||'', m.holdStartRaw||'', recond.dueDate ? recond.dueDate.toLocaleDateString('en-US',{year:'numeric',month:'short'}) : '',
-      amro.days!==null ? amro.days : '', amro.exempt ? 'N/A' : (amro.flagged?'YES':'no')
+      amro.days!==null ? (amro.future ? 0 : amro.days) : '', amro.exempt ? 'N/A' : (amro.flagged?'YES':'no')
     ].map(v => `"${String(v).replace(/"/g,'""')}"`).join(',');
   });
   const csv = [header.join(','), ...rows].join('\n');
@@ -3678,9 +4035,9 @@ function renderAdminTab(){
     const assignedPfl = window.__pfls.find(p=>p.id===m.assignedPflId);
     m.assignedPflLabel = assignedPfl ? pflLabel(assignedPfl) : '';
     let dueCell = onHold ? (recond.dueDate ? recond.dueDate.toLocaleDateString('en-US',{year:'numeric',month:'short'}) : '<span class="flag-warn">Needs 469 expiration</span>') : 'Standard cycle';
-    let amroCell = amro.days===null ? '—' : amro.exempt ? `<span class="flag-ok">N/A</span>` : amro.flagged ? `<span class="flag-overdue">${amro.days}d — REFER</span>` : (amro.days>=300 ? `<span class="flag-warn">${amro.days}d</span>` : `<span class="flag-ok">${amro.days}d</span>`);
+    let amroCell = amro.days===null ? '—' : amro.future ? `<span class="flag-ok">Starts in ${amro.daysUntil}d</span>` : amro.exempt ? `<span class="flag-ok">N/A</span>` : amro.flagged ? `<span class="flag-overdue">${amro.days}d — REFER</span>` : (amro.days>=300 ? `<span class="flag-warn">${amro.days}d</span>` : `<span class="flag-ok">${amro.days}d</span>`);
     const pflOptions = `<option value="">Unassigned</option>` + window.__pfls.map(p=>`<option value="${p.id}" ${m.assignedPflId===p.id?'selected':''}>${escapeHtml(pflLabel(p))}</option>`).join('');
-    const pflCell = `<select onchange="assignPfl(${i}, this.value)" style="font-size:11px;max-width:140px;">${pflOptions}</select>`;
+    const pflCell = `<select onchange="assignPfl(${i}, this.value)" aria-label="Assign PFL for ${name}" style="font-size:11px;max-width:140px;">${pflOptions}</select>`;
     const progressEntries = (m.progressLog||[]).map(e=>`<tr><td>${escapeHtml(e.date)}</td><td>${e.waist?escapeHtml(e.waist):'—'}</td><td>${escapeHtml(e.note)}</td></tr>`).join('');
     return `
       <tr>
@@ -3711,9 +4068,9 @@ function renderAdminTab(){
             <tbody>${progressEntries || '<tr><td colspan="3" style="color:var(--ink-soft);">No entries yet.</td></tr>'}</tbody>
           </table>
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;">
-            <div><label style="font-size:10px;display:block;color:var(--ink-soft);">Date</label><input type="date" id="progress-date-${i}" value="${new Date().toISOString().slice(0,10)}"></div>
-            <div><label style="font-size:10px;display:block;color:var(--ink-soft);">Waist (optional)</label><input type="number" step="0.5" id="progress-waist-${i}" style="width:70px;"></div>
-            <div style="flex:1;min-width:180px;"><label style="font-size:10px;display:block;color:var(--ink-soft);">Note</label><input type="text" id="progress-note-${i}" style="width:100%;"></div>
+            <div><label for="progress-date-${i}" style="font-size:10px;display:block;color:var(--ink-soft);">Date</label><input type="date" id="progress-date-${i}" value="${new Date().toISOString().slice(0,10)}"></div>
+            <div><label for="progress-waist-${i}" style="font-size:10px;display:block;color:var(--ink-soft);">Waist (optional)</label><input type="number" step="0.5" id="progress-waist-${i}" style="width:70px;"></div>
+            <div style="flex:1;min-width:0;"><label for="progress-note-${i}" style="font-size:10px;display:block;color:var(--ink-soft);">Note</label><input type="text" id="progress-note-${i}" style="width:100%;"></div>
             <button type="button" class="view-btn" onclick="addProgressEntry(${i})">Add Entry</button>
           </div>
         </div>
@@ -3727,7 +4084,7 @@ function renderAdminTab(){
       Add or remove PFLs here, then assign them to members in the roster tracker below. Nothing here is saved between sessions.
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px;">
-      <div><label style="font-size:10px;display:block;color:var(--ink-soft);">Rank</label><select id="new_pfl_rank" style="width:150px;">
+      <div><label for="new_pfl_rank" style="font-size:10px;display:block;color:var(--ink-soft);">Rank</label><select id="new_pfl_rank" style="width:150px;max-width:100%;">
         <option value="">Select rank...</option>
         <optgroup label="Officer">
           <option value="Gen">General (Gen)</option>
@@ -3761,8 +4118,8 @@ function renderAdminTab(){
           <option value="AB">Airman Basic (AB)</option>
         </optgroup>
       </select></div>
-      <div><label style="font-size:10px;display:block;color:var(--ink-soft);">First Name</label><input type="text" id="new_pfl_first" style="width:110px;"></div>
-      <div><label style="font-size:10px;display:block;color:var(--ink-soft);">Last Name</label><input type="text" id="new_pfl_last" style="width:110px;"></div>
+      <div><label for="new_pfl_first" style="font-size:10px;display:block;color:var(--ink-soft);">First Name</label><input type="text" id="new_pfl_first" style="width:110px;max-width:100%;"></div>
+      <div><label for="new_pfl_last" style="font-size:10px;display:block;color:var(--ink-soft);">Last Name</label><input type="text" id="new_pfl_last" style="width:110px;max-width:100%;"></div>
       <button type="button" class="admin-btn" onclick="addPfl()">Add PFL</button>
     </div>
     ${window.__pfls.length ? `
@@ -3777,8 +4134,8 @@ function renderAdminTab(){
       Pulled live from whatever is currently in Roster Preview. AMRO flag uses "Date Placed on PFRA Hold" if entered per member; Next PFRA Due uses "AF Form 469 Expiration." Neither is required to generate a directive, but both are needed here for accurate tracking.
     </div>
     <div style="margin-bottom:8px;">
-      <label style="font-size:10px;display:block;color:var(--ink-soft);">Filter by PFL</label>
-      <select onchange="window.__pflFilter=this.value; renderAdminTab();" style="max-width:220px;">
+      <label for="pfl-filter" style="font-size:10px;display:block;color:var(--ink-soft);">Filter by PFL</label>
+      <select id="pfl-filter" onchange="window.__pflFilter=this.value; renderAdminTab();" style="max-width:220px;">
         <option value="" ${!pflFilter?'selected':''}>All Members</option>
         <option value="unassigned" ${pflFilter==='unassigned'?'selected':''}>Unassigned</option>
         ${window.__pfls.map(p=>`<option value="${p.id}" ${pflFilter===String(p.id)?'selected':''}>${escapeHtml(pflLabel(p))}</option>`).join('')}
@@ -3853,6 +4210,32 @@ function renderAdminTab(){
       </div>
     </div>
   `;
+}
+
+window.addEventListener('beforeprint', expandPrintDetails);
+window.addEventListener('afterprint', restorePrintDetails);
+const intakeFormEl = document.getElementById('intakeForm');
+if(intakeFormEl){
+  intakeFormEl.addEventListener('input', updateIntakeSummaries);
+  intakeFormEl.addEventListener('change', updateIntakeSummaries);
+  updateIntakeSummaries();
+}
+const tablistEl = document.querySelector('.tabbar[role="tablist"]');
+if(tablistEl){
+  tablistEl.addEventListener('keydown', function(e){
+    const tabs = Array.from(tablistEl.querySelectorAll('[role="tab"]'));
+    const i = tabs.indexOf(document.activeElement);
+    if(i < 0) return;
+    let next = i;
+    if(e.key==='ArrowRight' || e.key==='ArrowDown') next = (i+1) % tabs.length;
+    else if(e.key==='ArrowLeft' || e.key==='ArrowUp') next = (i-1+tabs.length) % tabs.length;
+    else if(e.key==='Home') next = 0;
+    else if(e.key==='End') next = tabs.length-1;
+    else return;
+    e.preventDefault();
+    tabs[next].focus();
+    tabs[next].click();
+  });
 }
 
 </script>
