@@ -198,3 +198,8 @@ sequence, not a timeline.
     fixes; collapsible intake and quieter on-screen notes; mobile overflow,
     accessibility, Other Exemptions / PFRA Failure split, signature block, and
     removal of 1200m Aus Pursuit.
+19. **Directive density and Edit Plan mode.** Generated directives now nest
+    collapsible Week sections inside each Phase, open only Phase 1 → Week 1 by
+    default, and keep Swap/Add/Remove/`+Add Day` chrome behind an Edit Plan
+    toggle. Print/PDF still expands every phase and week, including edited
+    deload weeks.
