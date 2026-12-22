@@ -409,6 +409,8 @@
     font-size:13px;
     letter-spacing:0.03em;
   }
+  .week-label-print{display:none;}
+  .print-day-title-row, .print-extra-title, .print-ex-meta, .print-day-meta, .print-continue-title, .print-ex-sets, .print-ex-load{display:none;}
   .week-badge{
     font-family:'IBM Plex Mono',monospace;
     font-size:10.5px;
@@ -720,6 +722,11 @@
     .exlist tr.edit-only td{display:flex;flex-wrap:wrap;gap:6px;}
   }
 
+  @page{
+    size: letter;
+    margin: 0.38in;
+  }
+
   @media print{
     .no-print, .swap-picker, th.swapcol, td.swapcol, .edit-only, .directive-toolbar{display:none !important;}
     .print-only-block{display:block !important;}
@@ -747,9 +754,22 @@
     .intake, .topbar, .tabbar, .print-btn, .intake-editbar, .skip-link{display:none !important;}
     .layout{display:block !important;grid-template-columns:1fr !important;}
     .doc-wrap{padding:0;background:#fff;width:100%;}
-    .paper{box-shadow:none;max-width:100%;}
-    body{background:#fff;}
+    .paper{
+      box-shadow:none;
+      max-width:100%;
+      padding:0;
+      background:#fff;
+      color:#111;
+    }
+    .paper::before{display:none;}
+    body{background:#fff;color:#111;font-size:9pt;}
     .stamp{transform:none;}
+    /* Top-of-plan notes stay on screen and are omitted from the printed workout plan. */
+    .plan-top-note,
+    .paper > .plan-top-note,
+    details.plan-top-note,
+    .plan-print-hide,
+    details.plan-print-hide{display:none !important;}
     details.screen-note{display:block !important;}
     details.screen-note > summary{display:none !important;}
     details.screen-note > *:not(summary),
@@ -757,29 +777,243 @@
     details.screen-note table,
     details.screen-note .footer-note{display:block !important;}
     details.screen-note{color:inherit;}
+    details.plan-top-note,
+    details.plan-top-note.screen-note,
+    details.plan-print-hide,
+    details.plan-print-hide.screen-note{display:none !important;}
     .print-expand-note{display:block !important;}
-    /* .phase is now roughly double its old size (regular week + deload week) —
-       forcing the whole thing to avoid a page break wastes large blank areas
-       at the bottom of a page rather than helping. Keep the break rule at the
-       .day level instead, which is small enough that avoiding a mid-table
-       split there is still worth it without wasting a whole page. */
-    .day, .profile-strip, .notes-box{page-break-inside:avoid;break-inside:avoid;}
+    .week-label{display:none !important;}
+    .week-label-print{display:inline !important;font-weight:700;}
+    details.week.print-week-duplicate{display:none !important;}
+    .doc-head{
+      padding-bottom:6px;
+      margin-bottom:6px;
+      border-bottom-width:1.5px;
+    }
+    .doc-head .title{font-size:14pt;color:#111;}
+    .doc-head .doc-id{font-size:8pt;color:#222;line-height:1.35;}
+    .memo-line{font-size:8.5pt;margin-bottom:1px;color:#222;}
+    .memo-line b{color:#111;}
+    html, body, .paper, .paper table, .paper td, .paper th{
+      overflow-wrap:break-word !important;
+      word-break:normal !important;
+    }
+    .doc-head{flex-direction:row !important;gap:8px;}
+    .doc-head .doc-id{text-align:right !important;}
+    .profile-strip{
+      flex-wrap:nowrap !important;
+      margin:6px 0 8px;
+      border-color:#111;
+    }
+    .profile-strip .cell{
+      flex:1 1 0 !important;
+      min-width:0;
+      padding:4px 6px;
+      border-right-color:#111;
+      border-bottom:none !important;
+    }
+    .profile-strip .cell .k{font-size:7pt;color:#222;margin-bottom:1px;}
+    .profile-strip .cell .v{font-size:9.5pt;color:#111;}
+    .sig-block{
+      margin:6px 0 8px;
+      display:grid !important;
+      grid-template-columns:1fr 1fr 1fr;
+      gap:8px;
+    }
+    .sig-line{font-size:7pt;line-height:1.25;color:#111;}
+    .sig-line .sig-role{font-size:7pt;color:#111;}
+    .sig-line .sig-rule{margin-top:8px;min-height:10px;border-bottom-color:#111;}
+    h4.section-h{
+      font-size:10pt;
+      margin:8px 0 4px;
+      padding-bottom:2px;
+      color:#111;
+      border-bottom-color:#111;
+    }
+    .phase{margin-bottom:8px;border-color:#222;}
+    .phase-head, .week-head{
+      padding:3px 6px;
+      background:#eee;
+      color:#111;
+      flex-wrap:nowrap !important;
+    }
+    .phase-head .name{font-size:10pt;}
+    .phase-head .weeks, .week-badge{font-size:8pt;color:#222;white-space:nowrap;}
+    .week-head .week-label-print{font-size:9.5pt;color:#111;}
+    details.week{margin:0 0 6px;border-color:#333;background:#fff;}
+    .week-context{display:none !important;}
+    .profile-strip, .week-head, .phase-head{
+      page-break-inside:avoid;
+      break-inside:avoid;
+    }
+    /* Days may continue onto the next page. The table header repeats the day
+       title only on those continued fragments. A title is never left alone
+       at the bottom of a page. */
+    .day{
+      page-break-inside:auto;
+      break-inside:auto;
+    }
+    .day .dname, .day .dnote, .day .exlist tr, .day .notes-box, .day-head-block, .print-continue-title{
+      page-break-inside:avoid;
+      break-inside:avoid;
+    }
+    .day .dname, .day .dnote, .day-head-block, .print-continue-title{
+      page-break-after:avoid;
+      break-after:avoid;
+    }
     .roster-table tr{page-break-inside:avoid;break-inside:avoid;}
-    .phase-head, .section-h{page-break-after:avoid;break-after:avoid;}
-    .phase-body{display:block !important;padding:8px 12px 10px;}
-    .week-body{display:block !important;padding:8px 10px 10px;}
-    .day{margin-bottom:6px;padding-bottom:6px;}
-    .exlist th{padding:2px 5px 3px 0;}
-    .exlist td{padding:2px 5px 2px 0;}
-    .exlist thead{display:table-header-group !important;}
-    .exlist, .exlist tbody{display:table !important;width:100% !important;}
-    .exlist tr:not(.edit-only):not(.no-print){display:table-row !important;}
-    .exlist th:not(.swapcol), .exlist td:not(.swapcol){display:table-cell !important;}
+    .phase-head, .section-h, .week-head{page-break-after:avoid;break-after:avoid;}
+    .phase, details.week, .phase-body, .week-body{
+      page-break-inside:auto;
+      break-inside:auto;
+    }
+    .phase-body{display:block !important;padding:4px 6px 6px;}
+    .week-body{display:block !important;padding:4px 6px 6px;}
+    .paper [id^="days-"]{
+      display:grid !important;
+      grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+      gap:5px 8px;
+      align-items:start;
+    }
+    /* Cardio days carry HAMR/HIIT extras, so give them the full row. That
+       keeps the block readable and lets the following pair start sooner. */
+    .paper [id^="days-"] > .day-cardio,
+    .paper [id^="days-"] > .day.print-span-row{
+      grid-column:1 / -1;
+    }
+    .paper [id^="days-"] > .day-cardio .exlist{
+      max-width:100%;
+    }
+    .day-cardio .notes-box{margin-top:3px;}
+    .rpe-section, .plan-print-hide.rpe-section{display:none !important;}
+    .programming-notes-block{
+      page-break-inside:avoid;
+      break-inside:avoid;
+    }
+    .day{
+      margin:0;
+      padding:4px 5px 5px;
+      border:1px solid #222;
+      min-width:0;
+      overflow:visible;
+      background:#fff;
+    }
+    .day:last-child{border-bottom:1px solid #222;margin-bottom:0;padding-bottom:5px;}
+    .day .dname{
+      display:block !important;
+      font-size:8pt;
+      margin-bottom:2px;
+      color:#111;
+      letter-spacing:0.03em;
+    }
+    .day .dnote{font-size:7.5pt;margin-top:2px;color:#6b1d16;}
+    .day-title-print{font-size:8pt;}
+    .exlist{width:100% !important;margin-top:3px;table-layout:auto !important;}
+    .exlist th{
+      font-size:7pt;
+      padding:1px 3px 2px 0;
+      color:#222;
+      border-bottom-color:#222;
+    }
+    .exlist td{
+      font-size:8pt;
+      padding:1px 3px 1px 0;
+      color:#111;
+      overflow-wrap:break-word !important;
+      word-break:normal !important;
+      border-bottom-color:#bbb;
+    }
+    .focustag{display:inline;margin-left:4px;font-size:6.5pt;color:#333;}
+    .notes-box{padding:4px 6px;font-size:8pt;line-height:1.35;margin-top:4px;color:#111;}
+    details.screen-note{margin-top:4px;}
+    details.screen-note ul{margin:4px 0 0;padding-left:16px;}
+    details.screen-note .exlist td{padding:1px 4px 1px 0;font-size:7.5pt;}
+    .footer-note, details.footer-note{
+      margin-top:4px;
+      padding-top:3px;
+      font-size:6.5pt;
+      line-height:1.25;
+      color:#222;
+    }
+    /* One table per day so a continued fragment repeats the day title.
+       Exercise rows stay stacked: name, then SETS and LOAD. */
+    .day-head-block, .print-extra-title, .print-continue-title, [data-print-flow-hidden="1"]{display:none !important;}
+    .day .exlist,
+    .day .exlist tbody{display:table !important;width:100% !important;}
+    .day .exlist thead{display:table-header-group !important;}
+    .day .exlist tr:not(.edit-only):not(.no-print){
+      display:table-row !important;
+      width:100% !important;
+    }
+    .day .exlist tr.exlist-colhead,
+    .day .exlist tr.exlist-colhead th{display:none !important;}
+    .print-day-title-row{display:table-row !important;}
+    .print-day-title-row th{
+      font-family:'IBM Plex Mono',monospace;
+      font-size:8pt;
+      font-weight:700;
+      letter-spacing:0.03em;
+      text-transform:uppercase;
+      text-align:left;
+      color:#111;
+      padding:0 0 3px;
+      border-bottom:1px solid #222;
+    }
+    .print-day-meta{
+      display:block !important;
+      font-family:'IBM Plex Sans',sans-serif;
+      font-size:7.5pt;
+      font-weight:600;
+      letter-spacing:0;
+      text-transform:none;
+      color:#6b1d16;
+      margin-top:2px;
+    }
+    .day .exlist td.exname{
+      display:table-cell !important;
+      width:100%;
+      font-weight:700;
+      font-size:8pt;
+      padding:2px 0 3px;
+      border-bottom:1px dotted #bbb;
+    }
+    .day .exlist td.exsr,
+    .day .exlist td.exload{display:none !important;}
+    .print-ex-sets, .print-ex-load{display:inline !important;}
+    .print-ex-meta{
+      display:flex !important;
+      flex-wrap:wrap;
+      gap:0 10px;
+      font-weight:400;
+      font-size:7.5pt;
+      color:#222;
+      margin-top:1px;
+    }
+    .print-ex-sets::before,
+    .print-ex-load::before{
+      font-family:'IBM Plex Mono',monospace;
+      font-size:6.5pt;
+      letter-spacing:0.04em;
+      text-transform:uppercase;
+      color:#444;
+    }
+    .print-ex-sets::before{content:"Sets: ";}
+    .print-ex-load::before{content:"Load: ";}
+    .print-ex-load .load-scale{white-space:nowrap;}
+    .day .exlist tr.print-flow-note td{
+      display:table-cell !important;
+      font-weight:400;
+      font-size:7.5pt;
+      padding:3px 0;
+    }
+    .day .exlist[data-print-flow-hidden="1"],
+    .day [data-print-flow-hidden="1"]{display:none !important;}
     .exlist tr.edit-only, .exlist tr.no-print, .exlist th.swapcol, .exlist td.swapcol, .swap-picker, .edit-only, .no-print, .directive-toolbar{display:none !important;}
-    .exlist td.exsr::before, .exlist td.exload::before{content:none !important;}
     .no-print-toggle{cursor:default !important;}
     .no-print-toggle span[id^="phase-icon-"]{display:none !important;}
     .layout{display:block;}
+    details.screen-note.plan-top-note,
+    details.screen-note.plan-print-hide{display:none !important;}
   }
 
   /* ---- Intake progressive disclosure ---- */
@@ -1526,12 +1760,199 @@ function collapseIntakeAfterGenerate(){
   if(doc) doc.scrollIntoView({behavior:'smooth', block:'start'});
 }
 
+function weekPrintFingerprint(weekEl){
+  const body = weekEl && weekEl.querySelector('.week-body');
+  if(!body) return '';
+  const clone = body.cloneNode(true);
+  clone.querySelectorAll('.edit-only, .no-print, .week-context, .swap-picker, .swapcol, .day-title-input, .day-title-read, .print-day-title-row, .print-extra-title, .print-day-meta, .print-day-title, .print-ex-meta, .print-continue-title, .week-label, .week-label-print').forEach(el => el.remove());
+  return (clone.textContent || '').replace(/\s+/g, ' ').trim();
+}
+
+function weekNumberFromEl(weekEl){
+  const label = ((weekEl.querySelector('.week-label') || {}).textContent || '');
+  const match = label.match(/Week\s+(\d+)/);
+  return match ? parseInt(match[1], 10) : null;
+}
+
+function markDaysThatMustSplit(root){
+  const roots = root ? [root] : Array.from(document.querySelectorAll('.directive-root'));
+  // Letter page content height at 96dpi with 0.38in margins is about 983px.
+  // Only a day taller than one printed page is allowed to split, and only then
+  // does it carry a repeating continuation title.
+  const pageContentPx = 980;
+  roots.forEach(directiveRoot => {
+    directiveRoot.querySelectorAll('.day').forEach(day => {
+      day.classList.remove('day-must-split');
+    });
+  });
+  // Measurement uses the live box only as a guard. Print CSS keeps ordinary
+  // days intact; a day taller than one page is marked so its continuation
+  // can repeat the title.
+  roots.forEach(directiveRoot => {
+    directiveRoot.querySelectorAll('.day').forEach(day => {
+      const height = day.scrollHeight;
+      if(height > pageContentPx) day.classList.add('day-must-split');
+    });
+  });
+}
+
+function syncPrintDayTitles(root){
+  const roots = root ? [root] : Array.from(document.querySelectorAll('.directive-root'));
+  roots.forEach(directiveRoot => {
+    directiveRoot.querySelectorAll('.day').forEach(day => {
+      const title = ((day.querySelector('.day-title-print') || {}).textContent || '').trim();
+      const week = day.closest('details.week');
+      const weekLabel = week ? (((week.querySelector('.week-label-print') || week.querySelector('.week-label') || {}).textContent) || '').trim() : '';
+      const label = weekLabel && title ? `${weekLabel} · ${title}` : title;
+      day.querySelectorAll('.print-day-title').forEach(el => { el.textContent = label; });
+      day.querySelectorAll('.print-extra-note').forEach(el => { el.setAttribute('data-day-title', label); });
+      const meta = Array.from(day.querySelectorAll('.day-head-block .dnote')).map(el => (el.textContent || '').trim()).filter(Boolean).join(' ');
+      const titleCell = day.querySelector('table.exlist .print-day-title-row th');
+      if(titleCell){
+        let metaEl = titleCell.querySelector('.print-day-meta');
+        if(meta){
+          if(!metaEl){
+            metaEl = document.createElement('div');
+            metaEl.className = 'print-day-meta';
+            titleCell.appendChild(metaEl);
+          }
+          metaEl.textContent = meta;
+        } else if(metaEl){
+          metaEl.remove();
+        }
+      }
+    });
+  });
+}
+
+function markPrintDaySpans(root){
+  const roots = root ? [root] : Array.from(document.querySelectorAll('.directive-root'));
+  roots.forEach(directiveRoot => {
+    directiveRoot.querySelectorAll('[id^="days-"]').forEach(container => {
+      const days = Array.from(container.querySelectorAll(':scope > .day'));
+      days.forEach(day => day.classList.remove('print-span-row'));
+      let col = 0;
+      days.forEach((day, idx) => {
+        const fullRow = day.classList.contains('day-cardio');
+        if(fullRow){
+          day.classList.add('print-span-row');
+          col = 0;
+          return;
+        }
+        if(col === 0){
+          if(idx === days.length - 1) day.classList.add('print-span-row');
+          else col = 1;
+        } else {
+          col = 0;
+        }
+      });
+    });
+  });
+}
+
+function syncPrintWeekDedupe(root){
+  const roots = root ? [root] : Array.from(document.querySelectorAll('.directive-root'));
+  roots.forEach(directiveRoot => {
+    markPrintDaySpans(directiveRoot);
+    directiveRoot.querySelectorAll('details.phase').forEach(phase => {
+      const weeks = Array.from(phase.querySelectorAll(':scope > .phase-body > details.week'));
+      weeks.forEach(weekEl => {
+        weekEl.classList.remove('print-week-duplicate');
+        const screenLabel = weekEl.querySelector('.week-label');
+        const printLabel = weekEl.querySelector('.week-label-print');
+        if(screenLabel && printLabel) printLabel.textContent = screenLabel.textContent;
+      });
+      let i = 0;
+      while(i < weeks.length){
+        const fingerprint = weekPrintFingerprint(weeks[i]);
+        let j = i + 1;
+        while(j < weeks.length && fingerprint && weekPrintFingerprint(weeks[j]) === fingerprint) j++;
+        if(j - i > 1){
+          const startNum = weekNumberFromEl(weeks[i]);
+          const endNum = weekNumberFromEl(weeks[j - 1]);
+          const printLabel = weeks[i].querySelector('.week-label-print');
+          if(printLabel && startNum && endNum){
+            printLabel.textContent = `Weeks ${startNum}–${endNum} (Repeat Weekly)`;
+          }
+          for(let k = i + 1; k < j; k++) weeks[k].classList.add('print-week-duplicate');
+        }
+        i = j;
+      }
+    });
+    syncPrintDayTitles(directiveRoot);
+    markDaysThatMustSplit(directiveRoot);
+  });
+}
+
+function preparePrintDayFlow(){
+  document.querySelectorAll('.day').forEach(day => {
+    if(day.dataset.printFlow === '1') return;
+    const main = day.querySelector(':scope > table.exlist');
+    const tbody = main && main.querySelector('tbody');
+    if(!tbody) return;
+    day.dataset.printFlow = '1';
+    Array.from(day.children).forEach(child => {
+      if(child === main || child.classList.contains('day-head-block')) return;
+      if(child.classList.contains('print-extra-title')){
+        child.dataset.printFlowHidden = '1';
+        return;
+      }
+      if(child.matches('table.exlist')){
+        const home = child.querySelector('tbody');
+        Array.from(home ? home.querySelectorAll(':scope > tr') : []).forEach(row => {
+          row._printHome = home;
+          tbody.appendChild(row);
+        });
+        child.dataset.printFlowHidden = '1';
+        return;
+      }
+      const row = document.createElement('tr');
+      row.className = 'print-flow-note';
+      row.dataset.printFlowNote = '1';
+      const cell = document.createElement('td');
+      cell.colSpan = 5;
+      row.appendChild(cell);
+      child._printHome = day;
+      child._printNext = child.nextSibling;
+      cell.appendChild(child);
+      tbody.appendChild(row);
+    });
+  });
+}
+
+function restorePrintDayFlow(){
+  document.querySelectorAll('.day[data-print-flow="1"]').forEach(day => {
+    day.querySelectorAll('tr[data-print-flow-note="1"]').forEach(row => {
+      const child = row.querySelector('td') && row.querySelector('td').firstElementChild;
+      if(child && child._printHome){
+        child._printHome.insertBefore(child, child._printNext || null);
+        delete child._printHome;
+        delete child._printNext;
+      }
+      row.remove();
+    });
+    day.querySelectorAll('tr').forEach(row => {
+      if(row._printHome){
+        row._printHome.appendChild(row);
+        delete row._printHome;
+      }
+    });
+    day.querySelectorAll('[data-print-flow-hidden="1"]').forEach(el => {
+      delete el.dataset.printFlowHidden;
+    });
+    delete day.dataset.printFlow;
+  });
+}
+
 function expandPrintDetails(){
   document.querySelectorAll('details.screen-note').forEach(d=>{ d.dataset.wasOpen = d.open ? '1' : '0'; d.open = true; });
   document.querySelectorAll('details.phase, details.week').forEach(d=>{ d.dataset.wasOpen = d.open ? '1' : '0'; d.open = true; });
   document.querySelectorAll('.phase-body').forEach(b=>{ b.dataset.wasDisplay = b.style.display; b.style.display = ''; });
+  syncPrintWeekDedupe();
+  preparePrintDayFlow();
 }
 function restorePrintDetails(){
+  restorePrintDayFlow();
   document.querySelectorAll('details.screen-note, details.phase, details.week').forEach(d=>{ d.open = d.dataset.wasOpen === '1'; });
   document.querySelectorAll('.phase-body').forEach(b=>{ if(b.dataset.wasDisplay !== undefined) b.style.display = b.dataset.wasDisplay; });
 }
@@ -2576,8 +2997,9 @@ function buildDirective(params){
       // injection in this printable, shareable document.
       const exName = ex.custom ? escapeHtml(ex.name) : ex.name;
       const exSr = ex.custom ? escapeHtml(p.sr) : p.sr;
-      const exLoad = ex.custom ? escapeHtml(load) : load;
-      return `<tr><td class="exname" id="exname-${rowId}">${exName}<span class="focustag">${focusTag}</span></td><td class="exsr" id="exsr-${rowId}">${exSr}</td><td class="exload" id="exload-${rowId}">${exLoad}</td>${swapCell}${removeCell}</tr>`;
+      const exLoadText = ex.custom ? escapeHtml(load) : load;
+      const exLoad = scale ? `${ex.custom ? escapeHtml(p.load) : p.load}<span class="load-scale"> — reduced volume (~70%)</span>` : exLoadText;
+      return `<tr><td class="exname" id="exname-${rowId}">${exName}<span class="focustag">${focusTag}</span><span class="print-ex-meta"><span class="print-ex-sets">${exSr}</span><span class="print-ex-load">${exLoad}</span></span></td><td class="exsr" id="exsr-${rowId}">${exSr}</td><td class="exload" id="exload-${rowId}">${exLoad}</td>${swapCell}${removeCell}</tr>`;
     }).join("");
     const addOptions = candidatePool.filter(e=>!shownNames.includes(e.name));
     const libraryPicker = addOptions.length > 0 ? `
@@ -2590,7 +3012,20 @@ function buildDirective(params){
         ${libraryPicker}
         <button type="button" class="swap-picker" style="cursor:pointer;" onclick="addCustomExercise('${dayKey}')">+ Custom Exercise</button>
       </td></tr>`;
-    return `<thead><tr><th>Exercise</th><th>Sets x Reps</th><th>Recommended Load</th><th class="swapcol no-print edit-only">Choose Exercise</th><th class="swapcol no-print edit-only"></th></tr></thead><tbody>${rows}${addControl}</tbody>`;
+    const dayTitle = printDayTitleFor(dayKey);
+    const dayMeta = printDayMetaFor(dayKey);
+    return `<thead><tr class="print-day-title-row"><th colspan="5"><span class="print-day-title">${escapeHtml(dayTitle)}</span>${dayMeta ? `<div class="print-day-meta">${dayMeta}</div>` : ""}</th></tr><tr class="exlist-colhead"><th>Exercise</th><th>Sets x Reps</th><th>Recommended Load</th><th class="swapcol no-print edit-only">Choose Exercise</th><th class="swapcol no-print edit-only"></th></tr></thead><tbody>${rows}${addControl}</tbody>`;
+  }
+
+  function printDayTitleFor(dayKey){
+    for(const weekKey of Object.keys(window.__customDays || {})){
+      const day = (window.__customDays[weekKey] || []).find(d => d.dayKey === dayKey);
+      if(day) return day.title || '';
+    }
+    return '';
+  }
+  function printDayMetaFor(dayKey){
+    return '';
   }
 
   const dayNotes = {
@@ -2648,6 +3083,7 @@ function buildDirective(params){
       <details class="week${isDeload ? " week-deload" : ""}" ${open ? "open" : ""} data-week-key="${weekKey}">
         <summary class="week-head">
           <span class="week-label">${label}</span>
+          <span class="week-label-print">${label}</span>
           <span class="week-badge" data-week-badge="${weekKey}">${weekBadgeText(weekKey, isDeload)}</span>
           <span class="chevron" aria-hidden="true"></span>
         </summary>
@@ -2699,7 +3135,7 @@ function buildDirective(params){
   }
 
   function staticExRow(ex){
-    return `<tr><td class="exname">${ex.name}<span class="focustag"></span></td><td class="exsr">${ex.sr}</td><td class="exload">${ex.load}</td></tr>`;
+    return `<tr><td class="exname">${ex.name}<span class="focustag"></span><span class="print-ex-meta"><span class="print-ex-sets">${ex.sr}</span><span class="print-ex-load">${ex.load}</span></span></td><td class="exsr">${ex.sr}</td><td class="exload">${ex.load}</td></tr>`;
   }
 
   // ---- Sprint File HIIT Day (Item 3a) ----
@@ -2899,22 +3335,26 @@ function buildDirective(params){
       const gainsLabOk = R.cardio && !R.preg && !(R.cardioLow && R.cardioHigh) && !R.lowerFull;
       return `
           ${runOk ? `
-          <table class="exlist" style="margin-top:6px;">
+          <table class="exlist print-extra-table" style="margin-top:6px;">
+            <thead><tr class="print-day-title-row"><th colspan="3"><span class="print-day-title"></span></th></tr></thead>
             <tbody>${staticExRow(longSlowRunPrescription(idx, phases.length))}</tbody>
           </table>` : ""}
           ${hamrOk ? (() => {
             const h = hamrPrescription(idx);
             return `
-          <div class="notes-box" style="margin-top:8px;border-left-color:var(--amber);">
+          <div class="notes-box print-extra-note" style="margin-top:8px;border-left-color:var(--amber);">
+            <div class="print-day-title print-extra-title"></div>
             <b>${h.name}</b><br>${h.text}
           </div>`;
           })() : ""}
           ${runOk ? (() => {
             const sd = computeSprintDay(idx, phases.length, sprintBaselineSec, sprintReassessSec);
             return `
+          <div class="print-day-title print-extra-title"></div>
           <div class="dnote" style="margin-top:8px;color:var(--ink);font-style:normal;">HIIT Run Day (1x/week) — Sprint File Workout ${sd.workoutNum} of 8${!sprintBaselineSec ? ' (enter a 2.0-mile PFRA time above for personalized paces — showing reference pacing until then)' : ''}</div>
           ${sd.note ? `<div class="dnote">${sd.note}</div>` : ""}
-          <table class="exlist" style="margin-top:6px;">
+          <table class="exlist print-extra-table" style="margin-top:6px;">
+            <thead><tr class="print-day-title-row"><th colspan="3"><span class="print-day-title"></span></th></tr></thead>
             <tbody>${sd.rows.map(r=>staticExRow(r)).join("")}</tbody>
           </table>`;
           })() : ""}
@@ -2922,8 +3362,10 @@ function buildDirective(params){
             const gl = GAINS_LAB_WEEKS[idx % GAINS_LAB_WEEKS.length];
             const subs = runningContraindicated() ? gl.subs.replace(/Run: YES/g, "Run: NO") : gl.subs;
             return `
+          <div class="print-day-title print-extra-title"></div>
           <div class="dnote" style="margin-top:8px;color:var(--ink);font-style:normal;">Alternate HIIT (1x/week, Gains Lab Week ${(idx % GAINS_LAB_WEEKS.length)+1}) — ${gl.category}</div>
-          <table class="exlist" style="margin-top:6px;">
+          <table class="exlist print-extra-table" style="margin-top:6px;">
+            <thead><tr class="print-day-title-row"><th colspan="3"><span class="print-day-title"></span></th></tr></thead>
             <tbody>${staticExRow({name:`Row — ${gl.category}`, sr: gl.name, load: subs})}</tbody>
           </table>`;
           })() : ""}
@@ -3047,7 +3489,8 @@ function buildDirective(params){
       const dayDivs = days.map((day, dayIdx) => {
         const cardioBanner = day.isCardioDay ? `<div class="dnote" style="color:#6F3E07;font-weight:600;">Designated Cardio Day — cardio-test extras attach here only when restrictions allow them</div>` : "";
         return `
-        <div class="day">
+        <div class="day${day.isCardioDay ? " day-cardio" : ""}">
+          <div class="day-head-block">
           <div class="dname">
             <input type="text" class="day-title-input no-print edit-only" aria-label="Day title" value="${escapeHtml(day.title)}" onchange="renameCustomDay('${weekKey}',${dayIdx},this.value)" style="font-weight:700;font-size:15px;border:none;border-bottom:1px dashed var(--panel-line);background:transparent;width:55%;font-family:inherit;">
             <span class="day-title-read">${escapeHtml(day.title)}</span>
@@ -3059,6 +3502,7 @@ function buildDirective(params){
           </div>
           ${cardioBanner}
           ${dayNoteFor(day.dayKey) ? `<div class="dnote">${dayNoteFor(day.dayKey)}</div>` : ""}
+          </div>
           <table class="exlist" id="table-${day.dayKey}">${buildExTableInner(day.dayKey)}</table>
           ${day.isCardioDay ? cardioExtraRenderer() : ""}
         </div>`;
@@ -3070,7 +3514,7 @@ function buildDirective(params){
       </div>`;
     }
     function renderDeloadCardioNote(){
-      return `<div class="dnote" style="margin-top:6px;">HIIT/HAMR/sprint work paused this week — deload is for recovery, not intensity.</div>`;
+      return `<div class="print-day-title print-extra-title"></div><div class="dnote" style="margin-top:6px;">HIIT/HAMR/sprint work paused this week — deload is for recovery, not intensity.</div>`;
     }
     regularWeekNums.forEach(weekNum => {
       const weekKey = `${phaseKey}-w${weekNum}`;
@@ -3192,7 +3636,7 @@ function buildDirective(params){
         </div>
       </div>
 
-      <div class="notes-box" style="border-left-color:${onPfraHold ? 'var(--stamp-red)' : 'var(--stamp-green)'};">
+      <div class="notes-box plan-top-note" style="border-left-color:${onPfraHold ? 'var(--stamp-red)' : 'var(--stamp-green)'};">
         <b>${onPfraHold ? 'PFRA HOLD — Adaptive Fitness Program (AFP)' : 'Not on PFRA Hold'}</b><br>
         ${onPfraHold
           ? `This member has one or more documented component exemptions and is on PFRA Hold — not authorized for official testing (AFMAN36-2905 para 3.10.6). This directive serves as unit-led Adaptive Fitness Program content for the duration of the profile (para 4.1.2). ${reconditioningText}`
@@ -3201,19 +3645,19 @@ function buildDirective(params){
       </div>
 
       ${dayStructure === "fullbody" ? `
-      <details class="notes-box screen-note" style="border-left-color:var(--amber);">
+      <details class="notes-box screen-note plan-top-note" style="border-left-color:var(--amber);">
         <summary>Day Structure: Full-Body Mixed (Experimental)</summary>
         Every day pulls a balanced legs / upper-push / upper-pull / core mix from the same restriction-filtered library, following the focus-area tagging approach (LE/UE/Core) used in the Warfighter's Fitness Playbook 2.0 Adaptive Program (Appendix A2) rather than a fixed body-part split — no day is locked to a category, and Cardio/Recovery are no longer dedicated day types either. Cardio-specific content (HAMR, sprint file, Long Slow Run, Gains Lab) still attaches to whichever day is designated Cardio, defaulting to Day 1 — that's PFRA-test-specific supplementary content, not a body-part category. Deload week uses this same structure.
       </details>` : ""}
 
       ${dayStructure === "buildown" ? `
-      <div class="notes-box" style="border-left-color:var(--amber);">
+      <div class="notes-box plan-top-note" style="border-left-color:var(--amber);">
         <b>Day Structure: Build Your Own Plan</b><br>
         Both the regular week and deload week below start as a single blank day — nothing was auto-generated. The PFL adds every day and exercise by hand using Add Day / Add Exercise / Make Cardio Day. The exercise picker in this mode pulls from the <b>entire exercise library, unfiltered by restrictions</b> (equipment availability still applies) — the tool's usual restriction-safety net does not apply here, and the PFL is fully responsible for exercise selection.
       </div>` : ""}
 
       ${(noCardioDay && dayStructure !== "buildown") ? `
-      <div class="notes-box" style="border-left-color:var(--amber);">
+      <div class="notes-box plan-top-note" style="border-left-color:var(--amber);">
         <b>Cardio Day Removed</b><br>
         ${dayStructure === "fullbody"
           ? "No day carries HAMR, sprint file, Long Slow Run, or Gains Lab content — every day below is still a Full-Body Mixed session, just without any of that PFRA-cardio-test-specific programming attached."
@@ -3222,31 +3666,31 @@ function buildDirective(params){
       </div>` : ""}
 
       ${objectiveWarning ? `
-      <div class="notes-box" style="border-left-color:var(--amber);">
+      <div class="notes-box plan-top-note" style="border-left-color:var(--amber);">
         <b>⚠ Objective/Status Mismatch</b><br>
         ${objectiveWarning}
       </div>` : ""}
 
       ${genderWarning ? `
-      <div class="notes-box" style="border-left-color:var(--amber);">
+      <div class="notes-box plan-top-note" style="border-left-color:var(--amber);">
         <b>⚠ Gender/Pregnancy Mismatch</b><br>
         ${genderWarning}
       </div>` : ""}
 
       ${pfraFail ? `
-      <div class="notes-box" style="border-left-color:var(--amber);">
+      <div class="notes-box plan-top-note" style="border-left-color:var(--amber);">
         <b>PFRA FAILURE — FRP Enrollment</b><br>
         This member failed a PFRA and is enrolled in the Fitness Reconditioning Program (FRP), independent of any medical exemption status above. This is a distinct remedial track — it does not place the member on PFRA Hold; the member still tests, on an accelerated reassessment cycle with structured programming.
       </div>` : ""}
 
       ${frpWarning ? `
-      <div class="notes-box" style="border-left-color:var(--amber);">
+      <div class="notes-box plan-top-note" style="border-left-color:var(--amber);">
         <b>⚠ Objective/FRP Mismatch</b><br>
         ${frpWarning}
       </div>` : ""}
 
       ${!R.preg ? `
-      <div class="notes-box" style="border-left-color:${whtrDietaryTriggered ? 'var(--stamp-red)' : (whtrDueText ? 'var(--amber)' : 'var(--stamp-green)')};">
+      <div class="notes-box plan-top-note" style="border-left-color:${whtrDietaryTriggered ? 'var(--stamp-red)' : (whtrDueText ? 'var(--amber)' : 'var(--stamp-green)')};">
         <b>Body Composition (WHtR) Tracking</b><br>
         ${hasWaist ? `Current WHtR: <b>${whtr.toFixed(2)}</b> (truncated per AFMAN36-2905, not rounded) — waist ${waist}in / height ${height}in${whtrDaysSince!==null ? `, last checked ${whtrDaysSince} day(s) ago` : ''}.` : 'No waist measurement on file yet.'}
         ${whtrDueText ? `<br>${whtrDueText}` : ''}
@@ -3254,7 +3698,7 @@ function buildDirective(params){
       </div>` : ""}
 
       ${whtrDietaryTriggered ? `
-      <div class="notes-box" style="border-left-color:var(--stamp-red);">
+      <div class="notes-box plan-top-note" style="border-left-color:var(--stamp-red);">
         <b>Dietary Programming</b><br>
         This member's WHtR meets the threshold for a dietary referral. Schedule an appointment with a dietitian/nutritionist and enter what they provide below.
         <div style="margin-top:8px;padding:8px 10px;background:rgba(255,255,255,0.5);border:1px dashed var(--ink-soft);border-radius:2px;min-height:24px;">
@@ -3277,7 +3721,7 @@ function buildDirective(params){
       <div class="dnote" style="margin-top:6px;"><b>Aerobic conditioning:</b> ${R.lowerFull ? "Lower extremity is fully restricted — omit walk/bike/run options from this stage and use only provider-cleared non-lower-body modalities." : stage.cardio}</div>
       <div class="dnote">${stage.note}</div>
 
-      <div class="notes-box" style="border-left-color:var(--stamp-red);margin-top:10px;">
+      <div class="notes-box plan-top-note" style="border-left-color:var(--stamp-red);margin-top:10px;">
         <b>Safety — Stop / Pause / PT Referral</b><br>
         <b>STOP and contact medical provider:</b> swelling of face/hands, severe headaches, palpitations or chest pain, difficulty walking or calf pain/swelling, vaginal bleeding or excessive discharge, amniotic fluid leakage.<br>
         <b>PAUSE and rest:</b> difficulty breathing/shortness of breath before exertion, nausea, dizzy or lightheaded, vomiting, excessive muscle soreness, fatigue, sudden sharp pain.<br>
@@ -3285,19 +3729,19 @@ function buildDirective(params){
       </div>
 
       ${isPostpartum ? `
-      <div class="notes-box" style="margin-top:10px;">
+      <div class="notes-box plan-top-note" style="margin-top:10px;">
         <b>Daily Readiness Assessment</b> — rate 1-5 each: ${PREG_READINESS_CATEGORIES.join(', ')} (1=worst, 5=best). Score 20-25: complete full workout. 15-19: lower weights, complete full workout. 10-14: cardio OR lifting only, not both. 0-9: rest day.
       </div>` : ""}
 
       ${(pregStage==='pp2'||pregStage==='pp3') ? `
-      <div class="notes-box" style="margin-top:10px;">
+      <div class="notes-box plan-top-note" style="margin-top:10px;">
         <b>Return to Run (R2R) Screen</b> — complete only if cleared and able to walk 30 min continuously symptom-free: ${PREG_R2R_SCREEN.join('; ')}. Any pain, leakage, heaviness, or bulging during the screen → choose non-impact cardio instead and notify medical provider.
       </div>` : ""}
       `;
       })() : ""}
 
       ${restrictionList.length ? `
-      <div class="notes-box">
+      <div class="notes-box plan-top-note">
         <b>Documented restrictions applied to this directive:</b>
         <ul>${restrictionList.map(r=>`<li>${r}</li>`).join("")}</ul>
       </div>` : ""}
@@ -3305,6 +3749,7 @@ function buildDirective(params){
       <h4 class="section-h">Training Directive — ${timeline}-Week Block</h4>
       ${phaseHTML}
 
+      <div class="programming-notes-block">
       <h4 class="section-h">Programming Notes</h4>
       <details class="notes-box screen-note">
         <summary>Programming notes, citations, and safety reminders</summary>
@@ -3317,7 +3762,9 @@ function buildDirective(params){
           ${R.preg ? "<li>See the Pregnancy &amp; Postpartum Programming section above for stage-specific guidance — still defer to OB and profile guidance for anything not covered there, especially load and heart-rate limits.</li>" : ""}
         </ul>
       </details>
+      </div>
 
+      <div class="plan-print-hide rpe-section">
       <h4 class="section-h">Rate of Perceived Exertion (RPE) — Effort Reference</h4>
       <details class="notes-box screen-note">
         <summary>RPE effort reference</summary>
@@ -3333,8 +3780,9 @@ function buildDirective(params){
           </tbody>
         </table>
       </details>
+      </div>
 
-      <details class="footer-note screen-note">
+      <details class="footer-note screen-note plan-print-hide">
         <summary>Source citations and tool limits</summary>
         Exercise focus tags (LE / UE / Core) and ability-level rep scaling (Level 1: 8-12 reps, Level 2: 10-15, Level 3: 15-20 for bodyweight work) follow the Warfighter's Fitness Playbook 2.0 (Feb 2026). Component scoring (Cardio 50 pts / Body Comp 20 pts / Strength 15 pts / Core 15 pts), PFRA Hold, AF Form 469 Physical Conditioning Program restrictions, and Adaptive Fitness Program logic follow AFMAN36-2905, 24 March 2026 (supersedes DAFMAN36-2905, 22 Apr 2022). Recommended loads are effort-based (RPE) or bodyweight, not fixed poundages, since no 1RM or baseline strength test is collected here — scale to the member's actual capacity and progress from there. Exercises are filtered by documented restrictions and equipment selection with automatic fallback to broader options if a category would otherwise show fewer than 3 exercises. This directive is a training-programming aid generated from PFL-entered inputs; it is not an official myFitness record, does not calculate PFRA scores, and does not substitute for guidance from the servicing medical treatment facility, HAWC, or UFPM. The 2 kilometer walk is only an authorized cardio alternate if specifically stated on the member's AF Form 469 — it is not a default substitute for the run or HAMR.<br><br>${LAST_VERIFIED}
       </details>
@@ -3355,6 +3803,7 @@ function reRenderExTable(dayKey){
   const table = document.getElementById('table-'+dayKey);
   if(!table) return;
   table.innerHTML = window.__buildExTableInner(dayKey);
+  syncPrintWeekDedupe(table.closest('.directive-root'));
 }
 
 function pickExercise(dayKey, i, name){
@@ -3412,6 +3861,8 @@ function reRenderRegularWeek(phaseKey){
   // replace via the parent to avoid a nested duplicate id.
   container.outerHTML = renderFn();
   updateWeekBadge(phaseKey);
+  const weekEl = document.querySelector(`details.week[data-week-key="${phaseKey}"]`);
+  syncPrintWeekDedupe(weekEl ? weekEl.closest('.directive-root') : null);
 }
 
 function updateWeekBadge(weekKey){
@@ -3470,6 +3921,9 @@ function renameCustomDay(phaseKey, dayIdx, newTitle){
     if(printSpan) printSpan.textContent = days[dayIdx].title;
     if(readSpan) readSpan.textContent = days[dayIdx].title;
   }
+  const weekEl = document.querySelector(`details.week[data-week-key="${phaseKey}"]`);
+  syncPrintWeekDedupe(weekEl ? weekEl.closest('.directive-root') : null);
+  syncPrintDayTitles(weekEl ? weekEl.closest('.directive-root') : null);
 }
 
 function setCardioDay(phaseKey, dayIdx){
@@ -3561,6 +4015,7 @@ function generate(){
   const html = buildDirective(params);
   document.getElementById('docwrap').innerHTML = html;
   collapseIntakeAfterGenerate();
+  syncPrintWeekDedupe(document.querySelector('#docwrap .directive-root'));
 }
 
 window.__editingIndex = null;
@@ -3771,6 +4226,7 @@ function toggleRosterDirective(n){
     if(m){
       el.innerHTML = buildDirective(m);
       el.setAttribute('data-built', 'true');
+      syncPrintWeekDedupe(el.querySelector('.directive-root'));
     }
   }
   el.style.display = show ? 'block' : 'none';
@@ -4149,6 +4605,7 @@ function toggleAdminDirective(i){
       m.assignedPflLabel = assignedPfl ? pflLabel(assignedPfl) : '';
       el.innerHTML = buildDirective(m);
       el.setAttribute('data-built', 'true');
+      syncPrintWeekDedupe(el.querySelector('.directive-root'));
     }
   }
   el.style.display = show ? 'block' : 'none';
