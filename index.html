@@ -360,6 +360,120 @@
     color:var(--ink-soft);
   }
   .phase-body{padding:12px 16px 14px;}
+  details.phase{padding:0;}
+  details.phase > summary.phase-head,
+  details.week > summary.week-head{
+    list-style:none;
+    cursor:pointer;
+  }
+  details.phase > summary.phase-head::-webkit-details-marker,
+  details.week > summary.week-head::-webkit-details-marker{display:none;}
+  details.phase > summary.phase-head::marker,
+  details.week > summary.week-head::marker{content:"";}
+  .phase-head, .week-head{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    width:100%;
+    text-align:left;
+    border:none;
+    font:inherit;
+    color:inherit;
+  }
+  .phase-head .chevron, .week-head .chevron{
+    margin-left:auto;
+    flex:none;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:12px;
+    color:var(--ink-soft);
+  }
+  details.phase:not([open]) > summary .chevron::before,
+  details.week:not([open]) > summary .chevron::before{content:"▸";}
+  details.phase[open] > summary .chevron::before,
+  details.week[open] > summary .chevron::before{content:"▾";}
+  details.week{
+    border:1px solid rgba(32,36,31,0.18);
+    border-radius:3px;
+    margin:0 0 8px;
+    background:rgba(255,255,255,0.18);
+  }
+  details.week:last-child{margin-bottom:0;}
+  .week-head{
+    background:rgba(218,211,191,0.7);
+    padding:8px 12px;
+    border-radius:2px;
+  }
+  .week-head .week-label{
+    font-family:'IBM Plex Sans Condensed',sans-serif;
+    font-weight:700;
+    font-size:13px;
+    letter-spacing:0.03em;
+  }
+  .week-badge{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;
+    color:var(--ink-soft);
+    border:1px solid rgba(32,36,31,0.22);
+    border-radius:2px;
+    padding:1px 6px;
+    white-space:nowrap;
+  }
+  details.week-deload .week-badge{
+    color:var(--stamp-red);
+    border-color:rgba(166,54,43,0.45);
+  }
+  .week-body{padding:10px 12px 12px;}
+  .week-context{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;
+    letter-spacing:0.04em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    margin:0 0 8px;
+  }
+  .directive-toolbar{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    max-width:820px;
+    margin:0 auto 12px;
+  }
+  .toolbar-btn{
+    background:transparent;
+    border:1px solid var(--panel-line);
+    color:#9FA8B5;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+    padding:9px 12px;
+    cursor:pointer;
+    border-radius:2px;
+  }
+  .toolbar-btn:hover{border-color:var(--amber);color:var(--amber-bright);}
+  .toolbar-btn[aria-pressed="true"]{
+    background:var(--amber);
+    border-color:var(--amber);
+    color:#1B1F26;
+  }
+  .directive-root:not(.edit-plan) .edit-only{display:none !important;}
+  .day-title-read{
+    display:none;
+    font-weight:700;
+    font-size:15px;
+  }
+  .directive-root:not(.edit-plan) .day-title-read{display:inline;}
+  summary:focus-visible,
+  button:focus-visible,
+  .toolbar-btn:focus-visible,
+  .swap-picker:focus-visible,
+  .view-btn:focus-visible,
+  .tabbtn:focus-visible,
+  .genbtn:focus-visible,
+  .print-btn:focus-visible{
+    outline:2px solid var(--amber-bright);
+    outline-offset:2px;
+  }
   .day{
     margin-bottom:10px;
     padding-bottom:10px;
@@ -569,17 +683,70 @@
   }
   .print-btn:hover{border-color:var(--amber);color:var(--amber-bright);}
 
+  @media (max-width:640px){
+    .topbar{padding:14px 16px;}
+    .tabbar{flex-wrap:wrap;padding:0 8px;}
+    .tabbtn{padding:10px 10px;font-size:11.5px;}
+    .layout{min-width:0;}
+    .intake, .doc-wrap, .glossary-wrap{min-width:0;max-width:100%;}
+    .doc-wrap{padding:16px 12px 40px;}
+    .paper{padding:18px 14px 24px;max-width:100%;overflow-wrap:anywhere;}
+    .paper table{width:100%;max-width:100%;}
+    .paper td{overflow-wrap:anywhere;word-break:break-word;}
+    html, body{max-width:100%;}
+    .doc-head{flex-direction:column;gap:8px;}
+    .doc-head .doc-id{text-align:left;}
+    .profile-strip{flex-wrap:wrap;}
+    .profile-strip .cell{flex:1 1 30%;min-width:0;border-bottom:1px solid var(--ink);}
+    .directive-toolbar{max-width:100%;}
+    .toolbar-btn, .print-btn{max-width:100%;}
+    .week-head, .phase-head{flex-wrap:wrap;}
+    .week-badge{white-space:normal;}
+    .exlist{table-layout:fixed;width:100%;}
+    .exlist th, .exlist td{overflow-wrap:anywhere;word-break:break-word;}
+    .swap-picker{max-width:100%;}
+    .day .dname{display:flex;flex-wrap:wrap;align-items:center;gap:6px;}
+    .day-title-input{width:100% !important;}
+    .day .dname .edit-only{float:none !important;margin-left:0;}
+    .exlist thead{display:none;}
+    .exlist, .exlist tbody, .exlist tr, .exlist td{display:block;width:100%;}
+    .exlist tr{padding:6px 0;border-bottom:1px dotted rgba(32,36,31,0.15);}
+    .exlist td{border-bottom:none;padding:2px 0;}
+    .exlist td.exsr::before{content:"Sets x Reps: ";font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:0.05em;text-transform:uppercase;color:var(--ink-soft);}
+    .exlist td.exload::before{content:"Load: ";font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:0.05em;text-transform:uppercase;color:var(--ink-soft);}
+    .exlist td.swapcol{text-align:left;width:100%;}
+    .exlist td.swapcol .swap-picker,
+    .exlist tr.edit-only .swap-picker{width:100%;max-width:100%;min-height:36px;}
+    .exlist tr.edit-only td{display:flex;flex-wrap:wrap;gap:6px;}
+  }
+
   @media print{
-    .no-print, .swap-picker, th.swapcol, td.swapcol{display:none !important;}
+    .no-print, .swap-picker, th.swapcol, td.swapcol, .edit-only, .directive-toolbar{display:none !important;}
     .print-only-block{display:block !important;}
     .day-title-print{display:inline !important;font-weight:700;}
+    .day-title-read, .day-title-input{display:none !important;}
+    details.phase, details.week{display:block !important;}
+    details.phase > .phase-body,
+    details.week > .week-body,
+    details.phase:not([open]) > .phase-body,
+    details.week:not([open]) > .week-body{
+      display:block !important;
+      content-visibility:visible !important;
+    }
+    details.phase::details-content,
+    details.week::details-content{
+      content-visibility:visible !important;
+      display:block !important;
+    }
+    .phase-head .chevron, .week-head .chevron{display:none !important;}
     *{
       -webkit-print-color-adjust:exact !important;
       print-color-adjust:exact !important;
       color-adjust:exact !important;
     }
     .intake, .topbar, .tabbar, .print-btn, .intake-editbar, .skip-link{display:none !important;}
-    .doc-wrap{padding:0;background:#fff;}
+    .layout{display:block !important;grid-template-columns:1fr !important;}
+    .doc-wrap{padding:0;background:#fff;width:100%;}
     .paper{box-shadow:none;max-width:100%;}
     body{background:#fff;}
     .stamp{transform:none;}
@@ -600,9 +767,16 @@
     .roster-table tr{page-break-inside:avoid;break-inside:avoid;}
     .phase-head, .section-h{page-break-after:avoid;break-after:avoid;}
     .phase-body{display:block !important;padding:8px 12px 10px;}
+    .week-body{display:block !important;padding:8px 10px 10px;}
     .day{margin-bottom:6px;padding-bottom:6px;}
     .exlist th{padding:2px 5px 3px 0;}
     .exlist td{padding:2px 5px 2px 0;}
+    .exlist thead{display:table-header-group !important;}
+    .exlist, .exlist tbody{display:table !important;width:100% !important;}
+    .exlist tr:not(.edit-only):not(.no-print){display:table-row !important;}
+    .exlist th:not(.swapcol), .exlist td:not(.swapcol){display:table-cell !important;}
+    .exlist tr.edit-only, .exlist tr.no-print, .exlist th.swapcol, .exlist td.swapcol, .swap-picker, .edit-only, .no-print, .directive-toolbar{display:none !important;}
+    .exlist td.exsr::before, .exlist td.exload::before{content:none !important;}
     .no-print-toggle{cursor:default !important;}
     .no-print-toggle span[id^="phase-icon-"]{display:none !important;}
     .layout{display:block;}
@@ -1354,10 +1528,11 @@ function collapseIntakeAfterGenerate(){
 
 function expandPrintDetails(){
   document.querySelectorAll('details.screen-note').forEach(d=>{ d.dataset.wasOpen = d.open ? '1' : '0'; d.open = true; });
+  document.querySelectorAll('details.phase, details.week').forEach(d=>{ d.dataset.wasOpen = d.open ? '1' : '0'; d.open = true; });
   document.querySelectorAll('.phase-body').forEach(b=>{ b.dataset.wasDisplay = b.style.display; b.style.display = ''; });
 }
 function restorePrintDetails(){
-  document.querySelectorAll('details.screen-note').forEach(d=>{ d.open = d.dataset.wasOpen === '1'; });
+  document.querySelectorAll('details.screen-note, details.phase, details.week').forEach(d=>{ d.open = d.dataset.wasOpen === '1'; });
   document.querySelectorAll('.phase-body').forEach(b=>{ if(b.dataset.wasDisplay !== undefined) b.style.display = b.dataset.wasDisplay; });
 }
 
@@ -2391,9 +2566,9 @@ function buildDirective(params){
       // choice among everything safe, not just what got auto-picked.
       const eligible = candidatePool.filter(e => e.name === ex.name || !shownNames.includes(e.name));
       const options = groupedOptionsHTML(eligible, ex.name);
-      const swapCell = `<td class="swapcol no-print"><select class="swap-picker" aria-label="Swap exercise ${i+1}" onchange="pickExercise('${dayKey}',${i},this.value)">${options}</select></td>`;
+      const swapCell = `<td class="swapcol no-print edit-only"><select class="swap-picker" aria-label="Swap exercise ${i+1}" onchange="pickExercise('${dayKey}',${i},this.value)">${options}</select></td>`;
       const removeDisabled = shownList.length<=1 ? 'disabled title="At least one exercise must remain"' : '';
-      const removeCell = `<td class="swapcol no-print"><button type="button" class="swap-picker" style="cursor:pointer;" onclick="removeExerciseFromDay('${dayKey}',${i})" ${removeDisabled}>✕ Remove</button></td>`;
+      const removeCell = `<td class="swapcol no-print edit-only"><button type="button" class="swap-picker" style="cursor:pointer;" onclick="removeExerciseFromDay('${dayKey}',${i})" ${removeDisabled}>✕ Remove</button></td>`;
       const focusTag = ex.custom ? "Custom" : (ex.focus||'');
       // Custom exercises are genuinely user-typed (via prompt()), unlike
       // fixed library names — escape name/sr/load before inserting into the
@@ -2411,11 +2586,11 @@ function buildDirective(params){
         </select>
         <button type="button" class="swap-picker" style="cursor:pointer;" onclick="addExerciseToDay('${dayKey}')">+ Add Exercise</button>` : '';
     const addControl = `
-      <tr class="no-print"><td colspan="5" style="padding:8px 4px;">
+      <tr class="no-print edit-only"><td colspan="5" style="padding:8px 4px;">
         ${libraryPicker}
         <button type="button" class="swap-picker" style="cursor:pointer;" onclick="addCustomExercise('${dayKey}')">+ Custom Exercise</button>
       </td></tr>`;
-    return `<thead><tr><th>Exercise</th><th>Sets x Reps</th><th>Recommended Load</th><th class="swapcol no-print">Choose Exercise</th><th class="swapcol no-print"></th></tr></thead><tbody>${rows}${addControl}</tbody>`;
+    return `<thead><tr><th>Exercise</th><th>Sets x Reps</th><th>Recommended Load</th><th class="swapcol no-print edit-only">Choose Exercise</th><th class="swapcol no-print edit-only"></th></tr></thead><tbody>${rows}${addControl}</tbody>`;
   }
 
   const dayNotes = {
@@ -2446,6 +2621,42 @@ function buildDirective(params){
   } else {
     phases.push({name:"Phase 1 — Foundation", weeks: timeline>=4 ? "Weeks 1–2" : "Week 1"});
     phases.push({name:"Phase 2 — Build & Sustain", weeks: timeline>=4 ? `Weeks 3–${timeline}` : `Week ${timeline}`});
+  }
+
+  function parsePhaseWeekNumbers(weeksLabel, phaseIdx){
+    const range = String(weeksLabel || "").match(/(\d+)\s*[–-]\s*(\d+)/);
+    if(range){
+      const start = parseInt(range[1], 10);
+      const end = parseInt(range[2], 10);
+      const nums = [];
+      for(let w = start; w <= end; w++) nums.push(w);
+      return nums.length ? nums : [phaseIdx + 1];
+    }
+    const single = String(weeksLabel || "").match(/(\d+)/);
+    return single ? [parseInt(single[1], 10)] : [phaseIdx + 1];
+  }
+  function weekBadgeText(weekKey, isDeload){
+    const count = ((window.__customDays && window.__customDays[weekKey]) || []).length;
+    const days = `${count} day${count === 1 ? "" : "s"}`;
+    return isDeload ? `~70% volume · ${days}` : days;
+  }
+  function renderWeekSection({weekKey, weekNum, isDeload, open, phaseName, bodyHTML}){
+    const label = isDeload
+      ? (weekNum ? `Week ${weekNum} (Deload)` : "Deload Week")
+      : `Week ${weekNum}`;
+    return `
+      <details class="week${isDeload ? " week-deload" : ""}" ${open ? "open" : ""} data-week-key="${weekKey}">
+        <summary class="week-head">
+          <span class="week-label">${label}</span>
+          <span class="week-badge" data-week-badge="${weekKey}">${weekBadgeText(weekKey, isDeload)}</span>
+          <span class="chevron" aria-hidden="true"></span>
+        </summary>
+        <div class="week-body">
+          <div class="week-context">${phaseName}</div>
+          ${isDeload ? `<div class="notes-box" style="margin:0 0 10px;">Deload week — Sets x Reps reduced to approximately 70% of listed volume.${(window.__customDays[weekKey] || []).some(d => d.isCardioDay) ? " HIIT/HAMR/sprint-specific work is paused this week; deload is for recovery, not intensity." : ""}</div>` : ""}
+          ${bodyHTML}
+        </div>
+      </details>`;
   }
 
   // ---- Long Slow Run (Item 3d) — tied to Ability Level / PFRA score band ----
@@ -2626,6 +2837,8 @@ function buildDirective(params){
   window.__openPoolByKey = window.__openPoolByKey || {};
   window.__renderRegularWeekFns = window.__renderRegularWeekFns || {};
   window.__cardioExtrasFns = window.__cardioExtrasFns || {};
+  window.__weekScaleByKey = window.__weekScaleByKey || {};
+  window.__weekIsDeloadByKey = window.__weekIsDeloadByKey || {};
 
   const phaseHTML = phases.map((p, idx) => {
     let cardioPool = pickPool("cardio");
@@ -2731,6 +2944,7 @@ function buildDirective(params){
       window.__openPoolByKey[weekKey] = pickerPool;
       window.__weekScaleByKey = window.__weekScaleByKey || {};
       window.__weekScaleByKey[weekKey] = !!scale;
+      window.__weekIsDeloadByKey[weekKey] = !!scale;
 
       if(dayStructure === "buildown"){
         // Starts completely blank — one empty day, no exercises pre-picked,
@@ -2797,7 +3011,13 @@ function buildDirective(params){
         ];
       }
     }
-    buildWeek(phaseKey, false, "");
+    const weekNums = parsePhaseWeekNumbers(p.weeks, idx);
+    const hasNumberedDeload = weekNums.length > 1;
+    const regularWeekNums = hasNumberedDeload ? weekNums.slice(0, -1) : weekNums.slice();
+    const deloadWeekNum = hasNumberedDeload ? weekNums[weekNums.length - 1] : null;
+    regularWeekNums.forEach(weekNum => {
+      buildWeek(`${phaseKey}-w${weekNum}`, false, "");
+    });
     const deloadKey = phaseKey + '-deload';
     buildWeek(deloadKey, true, "(Deload)");
 
@@ -2829,9 +3049,10 @@ function buildDirective(params){
         return `
         <div class="day">
           <div class="dname">
-            <input type="text" class="day-title-input no-print" aria-label="Day title" value="${escapeHtml(day.title)}" onchange="renameCustomDay('${weekKey}',${dayIdx},this.value)" style="font-weight:700;font-size:15px;border:none;border-bottom:1px dashed var(--panel-line);background:transparent;width:55%;font-family:inherit;">
+            <input type="text" class="day-title-input no-print edit-only" aria-label="Day title" value="${escapeHtml(day.title)}" onchange="renameCustomDay('${weekKey}',${dayIdx},this.value)" style="font-weight:700;font-size:15px;border:none;border-bottom:1px dashed var(--panel-line);background:transparent;width:55%;font-family:inherit;">
+            <span class="day-title-read">${escapeHtml(day.title)}</span>
             <span class="day-title-print" style="display:none;">${escapeHtml(day.title)}</span>
-            <span class="no-print" style="float:right;">
+            <span class="no-print edit-only" style="float:right;">
               <button type="button" class="view-btn subtle" onclick="setCardioDay('${weekKey}',${dayIdx})" ${day.isCardioDay?'disabled':''}>Make Cardio Day</button>
               <button type="button" class="view-btn subtle" onclick="deleteCustomDay('${weekKey}',${dayIdx})">✕ Delete Day</button>
             </span>
@@ -2843,7 +3064,7 @@ function buildDirective(params){
         </div>`;
       }).join("");
       return `<div id="days-${weekKey}">${dayDivs}
-        <div class="no-print" style="margin-top:10px;">
+        <div class="no-print edit-only" style="margin-top:10px;">
           <button type="button" class="view-btn" onclick="addCustomDay('${weekKey}')" ${days.length>=7?'disabled title="Maximum 7 days"':''}>+ Add Day (${days.length}/7)</button>
         </div>
       </div>`;
@@ -2851,25 +3072,39 @@ function buildDirective(params){
     function renderDeloadCardioNote(){
       return `<div class="dnote" style="margin-top:6px;">HIIT/HAMR/sprint work paused this week — deload is for recovery, not intensity.</div>`;
     }
-    window.__renderRegularWeekFns[phaseKey] = () => renderWeekDays(phaseKey, renderCardioExtras);
+    regularWeekNums.forEach(weekNum => {
+      const weekKey = `${phaseKey}-w${weekNum}`;
+      window.__renderRegularWeekFns[weekKey] = () => renderWeekDays(weekKey, renderCardioExtras);
+    });
     window.__renderRegularWeekFns[deloadKey] = () => renderWeekDays(deloadKey, renderDeloadCardioNote);
 
+    const phaseOpen = idx === 0;
+    const weekSections = regularWeekNums.map((weekNum, weekIdx) => renderWeekSection({
+      weekKey: `${phaseKey}-w${weekNum}`,
+      weekNum,
+      isDeload: false,
+      open: phaseOpen && weekIdx === 0,
+      phaseName: p.name,
+      bodyHTML: renderWeekDays(`${phaseKey}-w${weekNum}`, renderCardioExtras)
+    })).join("") + renderWeekSection({
+      weekKey: deloadKey,
+      weekNum: deloadWeekNum,
+      isDeload: true,
+      open: false,
+      phaseName: p.name,
+      bodyHTML: renderWeekDays(deloadKey, renderDeloadCardioNote)
+    });
+
     return `
-    <div class="phase">
-      <button type="button" class="phase-head no-print-toggle" onclick="togglePhase('${instanceId}-phase${idx}')" aria-expanded="true" aria-controls="phase-body-${instanceId}-phase${idx}">
+    <details class="phase" ${phaseOpen ? 'open' : ''} data-phase-index="${idx}">
+      <summary class="phase-head no-print-toggle">
         <span class="name">${p.name}</span><span class="weeks">${p.weeks}</span>
-        <span id="phase-icon-${instanceId}-phase${idx}" style="float:right;font-family:'IBM Plex Mono',monospace;" aria-hidden="true">▾</span>
-      </button>
+        <span class="chevron" aria-hidden="true"></span>
+      </summary>
       <div class="phase-body" id="phase-body-${instanceId}-phase${idx}">
-        <h4 class="section-h" style="margin-top:0;">Regular Weeks</h4>
-        ${renderWeekDays(phaseKey, renderCardioExtras)}
-        <h4 class="section-h" style="margin-top:16px;border-top:2px dashed rgba(32,36,31,0.3);padding-top:14px;">Final Week of This Phase — Deload</h4>
-        <div class="notes-box" style="margin-top:8px;">
-          Deload week uses reduced volume (~70%). Edits made to this deload week print with the directive.${window.__customDays[deloadKey].some(d=>d.isCardioDay) ? ' HIIT/HAMR/sprint-specific work is paused this week; deload is for recovery, not intensity.' : ''}
-        </div>
-        ${renderWeekDays(deloadKey, renderDeloadCardioNote)}
+        ${weekSections}
       </div>
-    </div>
+    </details>
   `;
   }).join("");
 
@@ -2896,6 +3131,13 @@ function buildDirective(params){
   const memberName = escapeHtml([params.memberRank, params.firstName, params.lastName].filter(Boolean).join(' ').trim());
 
   const html = `
+    <div class="directive-root" data-instance="${instanceId}">
+    <div class="directive-toolbar no-print">
+      <button type="button" class="toolbar-btn" data-action="expand-all">Expand All</button>
+      <button type="button" class="toolbar-btn" data-action="collapse-all">Collapse All</button>
+      <button type="button" class="toolbar-btn edit-plan-toggle" data-action="toggle-edit" aria-pressed="false">Edit Plan</button>
+      <button type="button" class="toolbar-btn" data-action="print">Print / Save as PDF</button>
+    </div>
     ${libraryProblems.length ? `
     <div class="paper" style="border:3px solid var(--stamp-red);margin-bottom:14px;">
       <b style="color:var(--stamp-red);font-family:'IBM Plex Sans Condensed',sans-serif;font-size:15px;">⚠ EXERCISE LIBRARY DATA ERROR — FIX BEFORE USE</b>
@@ -3071,7 +3313,7 @@ function buildDirective(params){
           <li>Form Over Speed and Intensity (FOSI): master the movement pattern before adding load or pace.</li>
           <li>Reassess the restriction at each profile renewal date; this directive should be regenerated if the AF Form 469 changes.</li>
           <li>Stop and seek medical attention at any sign of chest pain, dizziness, abnormal heartbeat, or other exercise warning signs.</li>
-          <li>Use the Swap control next to any exercise to substitute another option from the ${dayStructure==="buildown" ? "unfiltered Build Your Own library (equipment availability still applies)" : "restriction-filtered pool for this member"} — useful for equipment conflicts or member preference the checkboxes don't capture. Swap controls do not appear in print/PDF output.</li>
+          <li>Turn on Edit Plan to swap, add, or remove exercises and days. Swap substitutes another option from the ${dayStructure==="buildown" ? "unfiltered Build Your Own library (equipment availability still applies)" : "restriction-filtered pool for this member"} — useful for equipment conflicts or member preference the checkboxes don't capture. Edit controls do not appear in print/PDF output.</li>
           ${R.preg ? "<li>See the Pregnancy &amp; Postpartum Programming section above for stage-specific guidance — still defer to OB and profile guidance for anything not covered there, especially load and heart-rate limits.</li>" : ""}
         </ul>
       </details>
@@ -3098,6 +3340,7 @@ function buildDirective(params){
       </details>
     </div>
     <button class="print-btn no-print" onclick="window.print()">Print / Save as PDF</button>
+    </div>
   `;
   window.__rx = rx;
   window.__buildExTableInner = buildExTableInner;
@@ -3168,6 +3411,16 @@ function reRenderRegularWeek(phaseKey){
   // renderFn() returns the whole wrapper div including its own id="days-..." —
   // replace via the parent to avoid a nested duplicate id.
   container.outerHTML = renderFn();
+  updateWeekBadge(phaseKey);
+}
+
+function updateWeekBadge(weekKey){
+  const badge = document.querySelector(`[data-week-badge="${weekKey}"]`);
+  if(!badge) return;
+  const count = ((window.__customDays && window.__customDays[weekKey]) || []).length;
+  const days = `${count} day${count === 1 ? "" : "s"}`;
+  const isDeload = !!(window.__weekIsDeloadByKey && window.__weekIsDeloadByKey[weekKey]);
+  badge.textContent = isDeload ? `~70% volume · ${days}` : days;
 }
 
 function addCustomDay(phaseKey){
@@ -3210,8 +3463,13 @@ function renameCustomDay(phaseKey, dayIdx, newTitle){
   days[dayIdx].title = newTitle.trim() || 'Untitled Day';
   // No re-render needed — the input already shows what was typed; only the
   // print-only span needs to match, which we can just patch directly.
-  const printSpan = document.querySelector(`#days-${phaseKey} .day:nth-child(${dayIdx+1}) .day-title-print`);
-  if(printSpan) printSpan.textContent = days[dayIdx].title;
+  const dayEl = document.querySelector(`#days-${phaseKey} .day:nth-child(${dayIdx+1})`);
+  if(dayEl){
+    const printSpan = dayEl.querySelector('.day-title-print');
+    const readSpan = dayEl.querySelector('.day-title-read');
+    if(printSpan) printSpan.textContent = days[dayIdx].title;
+    if(readSpan) readSpan.textContent = days[dayIdx].title;
+  }
 }
 
 function setCardioDay(phaseKey, dayIdx){
@@ -3803,14 +4061,49 @@ function assignPfl(memberIdx, pflIdRaw){
 
 function togglePhase(key){
   const body = document.getElementById('phase-body-'+key);
-  const icon = document.getElementById('phase-icon-'+key);
   if(!body) return;
+  const phase = body.closest('details.phase');
+  if(phase){
+    phase.open = !phase.open;
+    return;
+  }
   const collapsed = body.style.display === 'none';
   body.style.display = collapsed ? '' : 'none';
+  const icon = document.getElementById('phase-icon-'+key);
   if(icon) icon.textContent = collapsed ? '▾' : '▸';
   const btn = body.previousElementSibling;
   if(btn && btn.classList.contains('phase-head')) btn.setAttribute('aria-expanded', collapsed ? 'true' : 'false');
 }
+
+function directiveRootFrom(el){
+  return el && el.closest ? el.closest('.directive-root') : null;
+}
+
+function setDirectiveDisclosure(root, open){
+  if(!root) return;
+  root.querySelectorAll('details.phase, details.week').forEach(section => {
+    section.open = open;
+  });
+}
+
+function setDirectiveEditPlan(root, enabled){
+  if(!root) return;
+  root.classList.toggle('edit-plan', !!enabled);
+  const toggle = root.querySelector('.edit-plan-toggle');
+  if(toggle) toggle.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+}
+
+document.addEventListener('click', event => {
+  const btn = event.target.closest('.directive-toolbar [data-action]');
+  if(!btn) return;
+  const root = directiveRootFrom(btn);
+  if(!root) return;
+  const action = btn.getAttribute('data-action');
+  if(action === 'expand-all') setDirectiveDisclosure(root, true);
+  else if(action === 'collapse-all') setDirectiveDisclosure(root, false);
+  else if(action === 'toggle-edit') setDirectiveEditPlan(root, !root.classList.contains('edit-plan'));
+  else if(action === 'print') window.print();
+});
 
 function toggleProgress(i){
   const el = document.getElementById('admin-progress-'+i);
