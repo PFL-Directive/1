@@ -410,7 +410,7 @@
     letter-spacing:0.03em;
   }
   .week-label-print{display:none;}
-  .print-day-title-row, .print-extra-title, .print-ex-meta, .print-day-meta{display:none;}
+  .print-day-title-row, .print-extra-title, .print-ex-meta, .print-day-meta, .print-continue-title, .print-ex-sets, .print-ex-load{display:none;}
   .week-badge{
     font-family:'IBM Plex Mono',monospace;
     font-size:10.5px;
@@ -846,19 +846,18 @@
       page-break-inside:avoid;
       break-inside:avoid;
     }
-    /* Prefer intact day blocks. If a day is taller than one page and must
-       split, the repeating print title row still labels the continuation.
-       A day title is never left alone at the bottom of a page. */
-    .day, .day.day-must-split{
+    /* Days may continue onto the next page. The table header repeats the day
+       title only on those continued fragments. A title is never left alone
+       at the bottom of a page. */
+    .day{
       page-break-inside:auto;
       break-inside:auto;
     }
-    .day .dname, .day .dnote, .day .exlist tr, .day .notes-box, .print-day-title-row, .day-head-block{
+    .day .dname, .day .dnote, .day .exlist tr, .day .notes-box, .day-head-block, .print-continue-title{
       page-break-inside:avoid;
       break-inside:avoid;
     }
-    .day-head-block{display:none !important;}
-    .day .dname, .day .dnote, .day .exlist thead, .print-day-title-row, .day-head-block{
+    .day .dname, .day .dnote, .day-head-block, .print-continue-title{
       page-break-after:avoid;
       break-after:avoid;
     }
@@ -901,7 +900,7 @@
     }
     .day:last-child{border-bottom:1px solid #222;margin-bottom:0;padding-bottom:5px;}
     .day .dname{
-      display:none !important;
+      display:block !important;
       font-size:8pt;
       margin-bottom:2px;
       color:#111;
@@ -936,8 +935,9 @@
       line-height:1.25;
       color:#222;
     }
-    /* Keep real tables in print so the day-title thead repeats on every
-       continued fragment. Stacked labels keep half-width columns readable. */
+    /* One table per day so a continued fragment repeats the day title.
+       Exercise rows stay stacked: name, then SETS and LOAD. */
+    .day-head-block, .print-extra-title, .print-continue-title, [data-print-flow-hidden="1"]{display:none !important;}
     .day .exlist,
     .day .exlist tbody{display:table !important;width:100% !important;}
     .day .exlist thead{display:table-header-group !important;}
@@ -945,40 +945,9 @@
       display:table-row !important;
       width:100% !important;
     }
-    .day .exlist th:not(.swapcol),
-    .day .exlist td:not(.swapcol){
-      display:table-cell !important;
-      white-space:normal !important;
-      word-break:normal !important;
-      overflow-wrap:break-word !important;
-    }
     .day .exlist tr.exlist-colhead,
     .day .exlist tr.exlist-colhead th{display:none !important;}
     .print-day-title-row{display:table-row !important;}
-    .print-extra-title{
-      page-break-after:avoid;
-      break-after:avoid;
-    }
-    .print-day-head-title, .print-extra-title{
-      display:block !important;
-      font-family:'IBM Plex Mono',monospace;
-      font-size:8pt;
-      font-weight:700;
-      letter-spacing:0.03em;
-      text-transform:uppercase;
-      color:#111;
-      margin:0 0 3px;
-    }
-    .print-day-meta{
-      display:block !important;
-      font-family:'IBM Plex Sans',sans-serif;
-      font-size:7.5pt;
-      font-weight:600;
-      letter-spacing:0;
-      text-transform:none;
-      color:#6b1d16;
-      margin-top:2px;
-    }
     .print-day-title-row th{
       font-family:'IBM Plex Mono',monospace;
       font-size:8pt;
@@ -990,26 +959,55 @@
       padding:0 0 3px;
       border-bottom:1px solid #222;
     }
+    .print-day-meta{
+      display:block !important;
+      font-family:'IBM Plex Sans',sans-serif;
+      font-size:7.5pt;
+      font-weight:600;
+      letter-spacing:0;
+      text-transform:none;
+      color:#6b1d16;
+      margin-top:2px;
+    }
     .day .exlist td.exname{
+      display:table-cell !important;
+      width:100%;
       font-weight:700;
       font-size:8pt;
-      width:100%;
+      padding:2px 0 3px;
+      border-bottom:1px dotted #bbb;
     }
     .day .exlist td.exsr,
-    .day .exlist td.exload,
-    .day .exlist th:nth-child(2),
-    .day .exlist th:nth-child(3){
-      display:none !important;
-    }
+    .day .exlist td.exload{display:none !important;}
+    .print-ex-sets, .print-ex-load{display:inline !important;}
     .print-ex-meta{
-      display:block !important;
+      display:flex !important;
+      flex-wrap:wrap;
+      gap:0 10px;
       font-weight:400;
       font-size:7.5pt;
       color:#222;
       margin-top:1px;
     }
-    .day .exlist td.exsr::before,
-    .day .exlist td.exload::before{content:none !important;}
+    .print-ex-sets::before,
+    .print-ex-load::before{
+      font-family:'IBM Plex Mono',monospace;
+      font-size:6.5pt;
+      letter-spacing:0.04em;
+      text-transform:uppercase;
+      color:#444;
+    }
+    .print-ex-sets::before{content:"Sets: ";}
+    .print-ex-load::before{content:"Load: ";}
+    .print-ex-load .load-scale{white-space:nowrap;}
+    .day .exlist tr.print-flow-note td{
+      display:table-cell !important;
+      font-weight:400;
+      font-size:7.5pt;
+      padding:3px 0;
+    }
+    .day .exlist[data-print-flow-hidden="1"],
+    .day [data-print-flow-hidden="1"]{display:none !important;}
     .exlist tr.edit-only, .exlist tr.no-print, .exlist th.swapcol, .exlist td.swapcol, .swap-picker, .edit-only, .no-print, .directive-toolbar{display:none !important;}
     .no-print-toggle{cursor:default !important;}
     .no-print-toggle span[id^="phase-icon-"]{display:none !important;}
@@ -1766,7 +1764,7 @@ function weekPrintFingerprint(weekEl){
   const body = weekEl && weekEl.querySelector('.week-body');
   if(!body) return '';
   const clone = body.cloneNode(true);
-  clone.querySelectorAll('.edit-only, .no-print, .week-context, .swap-picker, .swapcol, .day-title-input, .day-title-read').forEach(el => el.remove());
+  clone.querySelectorAll('.edit-only, .no-print, .week-context, .swap-picker, .swapcol, .day-title-input, .day-title-read, .print-day-title-row, .print-extra-title, .print-day-meta, .print-day-title, .print-ex-meta, .print-continue-title, .week-label, .week-label-print').forEach(el => el.remove());
   return (clone.textContent || '').replace(/\s+/g, ' ').trim();
 }
 
@@ -1779,22 +1777,23 @@ function weekNumberFromEl(weekEl){
 function markDaysThatMustSplit(root){
   const roots = root ? [root] : Array.from(document.querySelectorAll('.directive-root'));
   // Letter page content height at 96dpi with 0.38in margins is about 983px.
-  // Days taller than one page cannot stay intact, so they are allowed to split
-  // and must carry a repeating print title.
+  // Only a day taller than one printed page is allowed to split, and only then
+  // does it carry a repeating continuation title.
   const pageContentPx = 980;
   roots.forEach(directiveRoot => {
     directiveRoot.querySelectorAll('.day').forEach(day => {
       day.classList.remove('day-must-split');
     });
   });
-  const previousMedia = document.body.dataset.printMeasure || '';
+  // Measurement uses the live box only as a guard. Print CSS keeps ordinary
+  // days intact; a day taller than one page is marked so its continuation
+  // can repeat the title.
   roots.forEach(directiveRoot => {
     directiveRoot.querySelectorAll('.day').forEach(day => {
-      const height = day.getBoundingClientRect().height;
+      const height = day.scrollHeight;
       if(height > pageContentPx) day.classList.add('day-must-split');
     });
   });
-  return previousMedia;
 }
 
 function syncPrintDayTitles(root){
@@ -1855,8 +1854,6 @@ function syncPrintWeekDedupe(root){
   const roots = root ? [root] : Array.from(document.querySelectorAll('.directive-root'));
   roots.forEach(directiveRoot => {
     markPrintDaySpans(directiveRoot);
-    syncPrintDayTitles(directiveRoot);
-    markDaysThatMustSplit(directiveRoot);
     directiveRoot.querySelectorAll('details.phase').forEach(phase => {
       const weeks = Array.from(phase.querySelectorAll(':scope > .phase-body > details.week'));
       weeks.forEach(weekEl => {
@@ -1882,6 +1879,68 @@ function syncPrintWeekDedupe(root){
         i = j;
       }
     });
+    syncPrintDayTitles(directiveRoot);
+    markDaysThatMustSplit(directiveRoot);
+  });
+}
+
+function preparePrintDayFlow(){
+  document.querySelectorAll('.day').forEach(day => {
+    if(day.dataset.printFlow === '1') return;
+    const main = day.querySelector(':scope > table.exlist');
+    const tbody = main && main.querySelector('tbody');
+    if(!tbody) return;
+    day.dataset.printFlow = '1';
+    Array.from(day.children).forEach(child => {
+      if(child === main || child.classList.contains('day-head-block')) return;
+      if(child.classList.contains('print-extra-title')){
+        child.dataset.printFlowHidden = '1';
+        return;
+      }
+      if(child.matches('table.exlist')){
+        const home = child.querySelector('tbody');
+        Array.from(home ? home.querySelectorAll(':scope > tr') : []).forEach(row => {
+          row._printHome = home;
+          tbody.appendChild(row);
+        });
+        child.dataset.printFlowHidden = '1';
+        return;
+      }
+      const row = document.createElement('tr');
+      row.className = 'print-flow-note';
+      row.dataset.printFlowNote = '1';
+      const cell = document.createElement('td');
+      cell.colSpan = 5;
+      row.appendChild(cell);
+      child._printHome = day;
+      child._printNext = child.nextSibling;
+      cell.appendChild(child);
+      tbody.appendChild(row);
+    });
+  });
+}
+
+function restorePrintDayFlow(){
+  document.querySelectorAll('.day[data-print-flow="1"]').forEach(day => {
+    day.querySelectorAll('tr[data-print-flow-note="1"]').forEach(row => {
+      const child = row.querySelector('td') && row.querySelector('td').firstElementChild;
+      if(child && child._printHome){
+        child._printHome.insertBefore(child, child._printNext || null);
+        delete child._printHome;
+        delete child._printNext;
+      }
+      row.remove();
+    });
+    day.querySelectorAll('tr').forEach(row => {
+      if(row._printHome){
+        row._printHome.appendChild(row);
+        delete row._printHome;
+      }
+    });
+    day.querySelectorAll('[data-print-flow-hidden="1"]').forEach(el => {
+      delete el.dataset.printFlowHidden;
+    });
+    delete day.dataset.printFlow;
   });
 }
 
@@ -1890,8 +1949,10 @@ function expandPrintDetails(){
   document.querySelectorAll('details.phase, details.week').forEach(d=>{ d.dataset.wasOpen = d.open ? '1' : '0'; d.open = true; });
   document.querySelectorAll('.phase-body').forEach(b=>{ b.dataset.wasDisplay = b.style.display; b.style.display = ''; });
   syncPrintWeekDedupe();
+  preparePrintDayFlow();
 }
 function restorePrintDetails(){
+  restorePrintDayFlow();
   document.querySelectorAll('details.screen-note, details.phase, details.week').forEach(d=>{ d.open = d.dataset.wasOpen === '1'; });
   document.querySelectorAll('.phase-body').forEach(b=>{ if(b.dataset.wasDisplay !== undefined) b.style.display = b.dataset.wasDisplay; });
 }
@@ -2936,8 +2997,9 @@ function buildDirective(params){
       // injection in this printable, shareable document.
       const exName = ex.custom ? escapeHtml(ex.name) : ex.name;
       const exSr = ex.custom ? escapeHtml(p.sr) : p.sr;
-      const exLoad = ex.custom ? escapeHtml(load) : load;
-      return `<tr><td class="exname" id="exname-${rowId}">${exName}<span class="focustag">${focusTag}</span><span class="print-ex-meta">Sets: ${exSr} · Load: ${exLoad}</span></td><td class="exsr" id="exsr-${rowId}">${exSr}</td><td class="exload" id="exload-${rowId}">${exLoad}</td>${swapCell}${removeCell}</tr>`;
+      const exLoadText = ex.custom ? escapeHtml(load) : load;
+      const exLoad = scale ? `${ex.custom ? escapeHtml(p.load) : p.load}<span class="load-scale"> — reduced volume (~70%)</span>` : exLoadText;
+      return `<tr><td class="exname" id="exname-${rowId}">${exName}<span class="focustag">${focusTag}</span><span class="print-ex-meta"><span class="print-ex-sets">${exSr}</span><span class="print-ex-load">${exLoad}</span></span></td><td class="exsr" id="exsr-${rowId}">${exSr}</td><td class="exload" id="exload-${rowId}">${exLoad}</td>${swapCell}${removeCell}</tr>`;
     }).join("");
     const addOptions = candidatePool.filter(e=>!shownNames.includes(e.name));
     const libraryPicker = addOptions.length > 0 ? `
@@ -3073,7 +3135,7 @@ function buildDirective(params){
   }
 
   function staticExRow(ex){
-    return `<tr><td class="exname">${ex.name}<span class="focustag"></span><span class="print-ex-meta">Sets: ${ex.sr} · Load: ${ex.load}</span></td><td class="exsr">${ex.sr}</td><td class="exload">${ex.load}</td></tr>`;
+    return `<tr><td class="exname">${ex.name}<span class="focustag"></span><span class="print-ex-meta"><span class="print-ex-sets">${ex.sr}</span><span class="print-ex-load">${ex.load}</span></span></td><td class="exsr">${ex.sr}</td><td class="exload">${ex.load}</td></tr>`;
   }
 
   // ---- Sprint File HIIT Day (Item 3a) ----
