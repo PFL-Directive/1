@@ -50,8 +50,10 @@ cascade to High Demand.
 - **Objective/status consistency check** — flags a contradiction (e.g. "Adaptive
   Fitness Program" set on a member who is not on PFRA Hold).
 - **Print / Save as PDF**, with interactive controls hidden automatically.
-  Edited deload-week content prints as edited. Compliance notes collapsed on
-  screen still appear in the printed directive.
+  Printed directives use a compact US Letter layout, omit the top-of-plan notes,
+  and collapse consecutive identical weeks in a phase into one
+  `Weeks X–Y (Repeat Weekly)` block. Edited weeks, deload weeks, and any week
+  whose workouts differ still print separately with their exact content.
 - Intake is organized into collapsible sections. After Generate, the form
   collapses to a compact edit bar and the directive is brought into view.
 - **Roster Preview (Demo)** — generate a randomized 6-member synthetic roster, or
