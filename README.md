@@ -54,7 +54,8 @@ cascade to High Demand.
   and the RPE effort-reference section, and collapse consecutive identical weeks
   in a phase into one `Weeks X–Y (Repeat Weekly)` block. Edited weeks, deload
   weeks, and any week whose workouts differ still print separately with their
-  exact content. Programming Notes still print.
+  exact content. Programming Notes still print. Continued day fragments repeat
+  the week and day title so a printed page never starts with unlabeled exercises.
 - Intake is organized into collapsible sections. After Generate, the form
   collapses to a compact edit bar and the directive is brought into view.
 - **Roster Preview (Demo)** — generate a randomized 6-member synthetic roster, or

@@ -410,6 +410,7 @@
     letter-spacing:0.03em;
   }
   .week-label-print{display:none;}
+  .print-day-title-row, .print-extra-title, .print-ex-meta, .print-day-meta{display:none;}
   .week-badge{
     font-family:'IBM Plex Mono',monospace;
     font-size:10.5px;
@@ -845,18 +846,22 @@
       page-break-inside:avoid;
       break-inside:avoid;
     }
-    /* Ordinary days may continue on the next page so leftover bottoms fill.
-       Exercise rows stay intact. Cardio days stay together so a day title is
-       not stranded alone at the bottom of a page. */
-    .day{
+    /* Prefer intact day blocks. If a day is taller than one page and must
+       split, the repeating print title row still labels the continuation.
+       A day title is never left alone at the bottom of a page. */
+    .day, .day.day-must-split{
       page-break-inside:auto;
       break-inside:auto;
     }
-    .day-cardio, .day .dname, .day .dnote, .day .exlist tr, .day .notes-box{
+    .day .dname, .day .dnote, .day .exlist tr, .day .notes-box, .print-day-title-row, .day-head-block{
       page-break-inside:avoid;
       break-inside:avoid;
     }
-    .day .dname, .day .dnote{page-break-after:avoid;break-after:avoid;}
+    .day-head-block{display:none !important;}
+    .day .dname, .day .dnote, .day .exlist thead, .print-day-title-row, .day-head-block{
+      page-break-after:avoid;
+      break-after:avoid;
+    }
     .roster-table tr{page-break-inside:avoid;break-inside:avoid;}
     .phase-head, .section-h, .week-head{page-break-after:avoid;break-after:avoid;}
     .phase, details.week, .phase-body, .week-body{
@@ -882,6 +887,10 @@
     }
     .day-cardio .notes-box{margin-top:3px;}
     .rpe-section, .plan-print-hide.rpe-section{display:none !important;}
+    .programming-notes-block{
+      page-break-inside:avoid;
+      break-inside:avoid;
+    }
     .day{
       margin:0;
       padding:4px 5px 5px;
@@ -892,7 +901,7 @@
     }
     .day:last-child{border-bottom:1px solid #222;margin-bottom:0;padding-bottom:5px;}
     .day .dname{
-      display:block !important;
+      display:none !important;
       font-size:8pt;
       margin-bottom:2px;
       color:#111;
@@ -927,54 +936,80 @@
       line-height:1.25;
       color:#222;
     }
-    /* Stack exercise rows inside each half-width day so names stay readable. */
-    .day .exlist thead{display:none !important;}
+    /* Keep real tables in print so the day-title thead repeats on every
+       continued fragment. Stacked labels keep half-width columns readable. */
     .day .exlist,
-    .day .exlist tbody{display:block !important;width:100% !important;}
+    .day .exlist tbody{display:table !important;width:100% !important;}
+    .day .exlist thead{display:table-header-group !important;}
     .day .exlist tr:not(.edit-only):not(.no-print){
-      display:flex !important;
-      flex-wrap:wrap;
-      align-items:baseline;
-      gap:0 10px;
+      display:table-row !important;
       width:100% !important;
-      padding:2px 0 3px;
-      border-bottom:1px dotted #bbb;
     }
+    .day .exlist th:not(.swapcol),
     .day .exlist td:not(.swapcol){
-      display:block !important;
-      border-bottom:none !important;
-      padding:0 !important;
+      display:table-cell !important;
       white-space:normal !important;
-      max-width:100%;
+      word-break:normal !important;
+      overflow-wrap:break-word !important;
+    }
+    .day .exlist tr.exlist-colhead,
+    .day .exlist tr.exlist-colhead th{display:none !important;}
+    .print-day-title-row{display:table-row !important;}
+    .print-extra-title{
+      page-break-after:avoid;
+      break-after:avoid;
+    }
+    .print-day-head-title, .print-extra-title{
+      display:block !important;
+      font-family:'IBM Plex Mono',monospace;
+      font-size:8pt;
+      font-weight:700;
+      letter-spacing:0.03em;
+      text-transform:uppercase;
+      color:#111;
+      margin:0 0 3px;
+    }
+    .print-day-meta{
+      display:block !important;
+      font-family:'IBM Plex Sans',sans-serif;
+      font-size:7.5pt;
+      font-weight:600;
+      letter-spacing:0;
+      text-transform:none;
+      color:#6b1d16;
+      margin-top:2px;
+    }
+    .print-day-title-row th{
+      font-family:'IBM Plex Mono',monospace;
+      font-size:8pt;
+      font-weight:700;
+      letter-spacing:0.03em;
+      text-transform:uppercase;
+      text-align:left;
+      color:#111;
+      padding:0 0 3px;
+      border-bottom:1px solid #222;
     }
     .day .exlist td.exname{
-      flex:1 0 100%;
       font-weight:700;
       font-size:8pt;
+      width:100%;
     }
     .day .exlist td.exsr,
-    .day .exlist td.exload{
-      flex:1 1 auto;
+    .day .exlist td.exload,
+    .day .exlist th:nth-child(2),
+    .day .exlist th:nth-child(3){
+      display:none !important;
+    }
+    .print-ex-meta{
+      display:block !important;
+      font-weight:400;
       font-size:7.5pt;
       color:#222;
-      text-align:left;
+      margin-top:1px;
     }
-    .day .exlist td.exsr::before{
-      content:"Sets: ";
-      font-family:'IBM Plex Mono',monospace;
-      font-size:6.5pt;
-      letter-spacing:0.04em;
-      text-transform:uppercase;
-      color:#444;
-    }
-    .day .exlist td.exload::before{
-      content:"Load: ";
-      font-family:'IBM Plex Mono',monospace;
-      font-size:6.5pt;
-      letter-spacing:0.04em;
-      text-transform:uppercase;
-      color:#444;
-    }
+    .day .exlist td.exsr::before,
+    .day .exlist td.exload::before{content:none !important;}
     .exlist tr.edit-only, .exlist tr.no-print, .exlist th.swapcol, .exlist td.swapcol, .swap-picker, .edit-only, .no-print, .directive-toolbar{display:none !important;}
     .no-print-toggle{cursor:default !important;}
     .no-print-toggle span[id^="phase-icon-"]{display:none !important;}
@@ -1741,6 +1776,56 @@ function weekNumberFromEl(weekEl){
   return match ? parseInt(match[1], 10) : null;
 }
 
+function markDaysThatMustSplit(root){
+  const roots = root ? [root] : Array.from(document.querySelectorAll('.directive-root'));
+  // Letter page content height at 96dpi with 0.38in margins is about 983px.
+  // Days taller than one page cannot stay intact, so they are allowed to split
+  // and must carry a repeating print title.
+  const pageContentPx = 980;
+  roots.forEach(directiveRoot => {
+    directiveRoot.querySelectorAll('.day').forEach(day => {
+      day.classList.remove('day-must-split');
+    });
+  });
+  const previousMedia = document.body.dataset.printMeasure || '';
+  roots.forEach(directiveRoot => {
+    directiveRoot.querySelectorAll('.day').forEach(day => {
+      const height = day.getBoundingClientRect().height;
+      if(height > pageContentPx) day.classList.add('day-must-split');
+    });
+  });
+  return previousMedia;
+}
+
+function syncPrintDayTitles(root){
+  const roots = root ? [root] : Array.from(document.querySelectorAll('.directive-root'));
+  roots.forEach(directiveRoot => {
+    directiveRoot.querySelectorAll('.day').forEach(day => {
+      const title = ((day.querySelector('.day-title-print') || {}).textContent || '').trim();
+      const week = day.closest('details.week');
+      const weekLabel = week ? (((week.querySelector('.week-label-print') || week.querySelector('.week-label') || {}).textContent) || '').trim() : '';
+      const label = weekLabel && title ? `${weekLabel} · ${title}` : title;
+      day.querySelectorAll('.print-day-title').forEach(el => { el.textContent = label; });
+      day.querySelectorAll('.print-extra-note').forEach(el => { el.setAttribute('data-day-title', label); });
+      const meta = Array.from(day.querySelectorAll('.day-head-block .dnote')).map(el => (el.textContent || '').trim()).filter(Boolean).join(' ');
+      const titleCell = day.querySelector('table.exlist .print-day-title-row th');
+      if(titleCell){
+        let metaEl = titleCell.querySelector('.print-day-meta');
+        if(meta){
+          if(!metaEl){
+            metaEl = document.createElement('div');
+            metaEl.className = 'print-day-meta';
+            titleCell.appendChild(metaEl);
+          }
+          metaEl.textContent = meta;
+        } else if(metaEl){
+          metaEl.remove();
+        }
+      }
+    });
+  });
+}
+
 function markPrintDaySpans(root){
   const roots = root ? [root] : Array.from(document.querySelectorAll('.directive-root'));
   roots.forEach(directiveRoot => {
@@ -1770,6 +1855,8 @@ function syncPrintWeekDedupe(root){
   const roots = root ? [root] : Array.from(document.querySelectorAll('.directive-root'));
   roots.forEach(directiveRoot => {
     markPrintDaySpans(directiveRoot);
+    syncPrintDayTitles(directiveRoot);
+    markDaysThatMustSplit(directiveRoot);
     directiveRoot.querySelectorAll('details.phase').forEach(phase => {
       const weeks = Array.from(phase.querySelectorAll(':scope > .phase-body > details.week'));
       weeks.forEach(weekEl => {
@@ -2850,7 +2937,7 @@ function buildDirective(params){
       const exName = ex.custom ? escapeHtml(ex.name) : ex.name;
       const exSr = ex.custom ? escapeHtml(p.sr) : p.sr;
       const exLoad = ex.custom ? escapeHtml(load) : load;
-      return `<tr><td class="exname" id="exname-${rowId}">${exName}<span class="focustag">${focusTag}</span></td><td class="exsr" id="exsr-${rowId}">${exSr}</td><td class="exload" id="exload-${rowId}">${exLoad}</td>${swapCell}${removeCell}</tr>`;
+      return `<tr><td class="exname" id="exname-${rowId}">${exName}<span class="focustag">${focusTag}</span><span class="print-ex-meta">Sets: ${exSr} · Load: ${exLoad}</span></td><td class="exsr" id="exsr-${rowId}">${exSr}</td><td class="exload" id="exload-${rowId}">${exLoad}</td>${swapCell}${removeCell}</tr>`;
     }).join("");
     const addOptions = candidatePool.filter(e=>!shownNames.includes(e.name));
     const libraryPicker = addOptions.length > 0 ? `
@@ -2863,7 +2950,20 @@ function buildDirective(params){
         ${libraryPicker}
         <button type="button" class="swap-picker" style="cursor:pointer;" onclick="addCustomExercise('${dayKey}')">+ Custom Exercise</button>
       </td></tr>`;
-    return `<thead><tr><th>Exercise</th><th>Sets x Reps</th><th>Recommended Load</th><th class="swapcol no-print edit-only">Choose Exercise</th><th class="swapcol no-print edit-only"></th></tr></thead><tbody>${rows}${addControl}</tbody>`;
+    const dayTitle = printDayTitleFor(dayKey);
+    const dayMeta = printDayMetaFor(dayKey);
+    return `<thead><tr class="print-day-title-row"><th colspan="5"><span class="print-day-title">${escapeHtml(dayTitle)}</span>${dayMeta ? `<div class="print-day-meta">${dayMeta}</div>` : ""}</th></tr><tr class="exlist-colhead"><th>Exercise</th><th>Sets x Reps</th><th>Recommended Load</th><th class="swapcol no-print edit-only">Choose Exercise</th><th class="swapcol no-print edit-only"></th></tr></thead><tbody>${rows}${addControl}</tbody>`;
+  }
+
+  function printDayTitleFor(dayKey){
+    for(const weekKey of Object.keys(window.__customDays || {})){
+      const day = (window.__customDays[weekKey] || []).find(d => d.dayKey === dayKey);
+      if(day) return day.title || '';
+    }
+    return '';
+  }
+  function printDayMetaFor(dayKey){
+    return '';
   }
 
   const dayNotes = {
@@ -2973,7 +3073,7 @@ function buildDirective(params){
   }
 
   function staticExRow(ex){
-    return `<tr><td class="exname">${ex.name}<span class="focustag"></span></td><td class="exsr">${ex.sr}</td><td class="exload">${ex.load}</td></tr>`;
+    return `<tr><td class="exname">${ex.name}<span class="focustag"></span><span class="print-ex-meta">Sets: ${ex.sr} · Load: ${ex.load}</span></td><td class="exsr">${ex.sr}</td><td class="exload">${ex.load}</td></tr>`;
   }
 
   // ---- Sprint File HIIT Day (Item 3a) ----
@@ -3173,22 +3273,26 @@ function buildDirective(params){
       const gainsLabOk = R.cardio && !R.preg && !(R.cardioLow && R.cardioHigh) && !R.lowerFull;
       return `
           ${runOk ? `
-          <table class="exlist" style="margin-top:6px;">
+          <table class="exlist print-extra-table" style="margin-top:6px;">
+            <thead><tr class="print-day-title-row"><th colspan="3"><span class="print-day-title"></span></th></tr></thead>
             <tbody>${staticExRow(longSlowRunPrescription(idx, phases.length))}</tbody>
           </table>` : ""}
           ${hamrOk ? (() => {
             const h = hamrPrescription(idx);
             return `
-          <div class="notes-box" style="margin-top:8px;border-left-color:var(--amber);">
+          <div class="notes-box print-extra-note" style="margin-top:8px;border-left-color:var(--amber);">
+            <div class="print-day-title print-extra-title"></div>
             <b>${h.name}</b><br>${h.text}
           </div>`;
           })() : ""}
           ${runOk ? (() => {
             const sd = computeSprintDay(idx, phases.length, sprintBaselineSec, sprintReassessSec);
             return `
+          <div class="print-day-title print-extra-title"></div>
           <div class="dnote" style="margin-top:8px;color:var(--ink);font-style:normal;">HIIT Run Day (1x/week) — Sprint File Workout ${sd.workoutNum} of 8${!sprintBaselineSec ? ' (enter a 2.0-mile PFRA time above for personalized paces — showing reference pacing until then)' : ''}</div>
           ${sd.note ? `<div class="dnote">${sd.note}</div>` : ""}
-          <table class="exlist" style="margin-top:6px;">
+          <table class="exlist print-extra-table" style="margin-top:6px;">
+            <thead><tr class="print-day-title-row"><th colspan="3"><span class="print-day-title"></span></th></tr></thead>
             <tbody>${sd.rows.map(r=>staticExRow(r)).join("")}</tbody>
           </table>`;
           })() : ""}
@@ -3196,8 +3300,10 @@ function buildDirective(params){
             const gl = GAINS_LAB_WEEKS[idx % GAINS_LAB_WEEKS.length];
             const subs = runningContraindicated() ? gl.subs.replace(/Run: YES/g, "Run: NO") : gl.subs;
             return `
+          <div class="print-day-title print-extra-title"></div>
           <div class="dnote" style="margin-top:8px;color:var(--ink);font-style:normal;">Alternate HIIT (1x/week, Gains Lab Week ${(idx % GAINS_LAB_WEEKS.length)+1}) — ${gl.category}</div>
-          <table class="exlist" style="margin-top:6px;">
+          <table class="exlist print-extra-table" style="margin-top:6px;">
+            <thead><tr class="print-day-title-row"><th colspan="3"><span class="print-day-title"></span></th></tr></thead>
             <tbody>${staticExRow({name:`Row — ${gl.category}`, sr: gl.name, load: subs})}</tbody>
           </table>`;
           })() : ""}
@@ -3322,6 +3428,7 @@ function buildDirective(params){
         const cardioBanner = day.isCardioDay ? `<div class="dnote" style="color:#6F3E07;font-weight:600;">Designated Cardio Day — cardio-test extras attach here only when restrictions allow them</div>` : "";
         return `
         <div class="day${day.isCardioDay ? " day-cardio" : ""}">
+          <div class="day-head-block">
           <div class="dname">
             <input type="text" class="day-title-input no-print edit-only" aria-label="Day title" value="${escapeHtml(day.title)}" onchange="renameCustomDay('${weekKey}',${dayIdx},this.value)" style="font-weight:700;font-size:15px;border:none;border-bottom:1px dashed var(--panel-line);background:transparent;width:55%;font-family:inherit;">
             <span class="day-title-read">${escapeHtml(day.title)}</span>
@@ -3333,6 +3440,7 @@ function buildDirective(params){
           </div>
           ${cardioBanner}
           ${dayNoteFor(day.dayKey) ? `<div class="dnote">${dayNoteFor(day.dayKey)}</div>` : ""}
+          </div>
           <table class="exlist" id="table-${day.dayKey}">${buildExTableInner(day.dayKey)}</table>
           ${day.isCardioDay ? cardioExtraRenderer() : ""}
         </div>`;
@@ -3344,7 +3452,7 @@ function buildDirective(params){
       </div>`;
     }
     function renderDeloadCardioNote(){
-      return `<div class="dnote" style="margin-top:6px;">HIIT/HAMR/sprint work paused this week — deload is for recovery, not intensity.</div>`;
+      return `<div class="print-day-title print-extra-title"></div><div class="dnote" style="margin-top:6px;">HIIT/HAMR/sprint work paused this week — deload is for recovery, not intensity.</div>`;
     }
     regularWeekNums.forEach(weekNum => {
       const weekKey = `${phaseKey}-w${weekNum}`;
@@ -3579,6 +3687,7 @@ function buildDirective(params){
       <h4 class="section-h">Training Directive — ${timeline}-Week Block</h4>
       ${phaseHTML}
 
+      <div class="programming-notes-block">
       <h4 class="section-h">Programming Notes</h4>
       <details class="notes-box screen-note">
         <summary>Programming notes, citations, and safety reminders</summary>
@@ -3591,6 +3700,7 @@ function buildDirective(params){
           ${R.preg ? "<li>See the Pregnancy &amp; Postpartum Programming section above for stage-specific guidance — still defer to OB and profile guidance for anything not covered there, especially load and heart-rate limits.</li>" : ""}
         </ul>
       </details>
+      </div>
 
       <div class="plan-print-hide rpe-section">
       <h4 class="section-h">Rate of Perceived Exertion (RPE) — Effort Reference</h4>
@@ -3751,6 +3861,7 @@ function renameCustomDay(phaseKey, dayIdx, newTitle){
   }
   const weekEl = document.querySelector(`details.week[data-week-key="${phaseKey}"]`);
   syncPrintWeekDedupe(weekEl ? weekEl.closest('.directive-root') : null);
+  syncPrintDayTitles(weekEl ? weekEl.closest('.directive-root') : null);
 }
 
 function setCardioDay(phaseKey, dayIdx){
